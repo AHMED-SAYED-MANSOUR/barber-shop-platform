@@ -45,17 +45,26 @@ const resolve = (imageUrl: string | null, styleTag: string | null, size: PhotoSi
 export const resolvePhoto = (imageUrl: string | null, styleTag: string | null, size: PhotoSize = 'full') =>
   resolve(imageUrl, styleTag, size);
 
-const categoryTag: Record<string, string> = {
-  HAIR: 'crop',
-  BEARD: 'beard',
-  SHAVE: 'classic',
-  COMBO: 'fade',
-  COLOUR: 'curly',
-  KIDS: 'buzz',
+// Each service has a photo of its own that shows what the service actually is.
+// A service with no honest photo gets none rather than borrowing another one.
+const serviceFile: Record<string, string> = {
+  'signature-cut': 'signature-cut',
+  'skin-fade': 'skin-fade',
+  'beard-sculpt': 'beard-sculpt',
+  'hot-towel-shave': 'hot-towel-shave',
+  'cut-and-beard': 'cut-and-beard',
+  'kids-cut': 'kids-cut',
 };
 
-export const servicePhoto = (imageUrl: string | null, category: string, size: PhotoSize = 'full') =>
-  resolve(imageUrl, categoryTag[category] ?? 'crop', size);
+export const servicePhoto = (
+  imageUrl: string | null,
+  slug: string,
+  size: PhotoSize = 'full',
+): string | null => {
+  if (imageUrl) return resolve(imageUrl, null, size);
+  const file = serviceFile[slug];
+  return file ? `/img/services/${file}${size === 'small' ? '-sm' : ''}.jpg` : null;
+};
 
 export const offerPhoto = (code: string, size: PhotoSize = 'full') =>
   photo(code === 'MIDWEEK50' ? 'fade' : 'beard', size);

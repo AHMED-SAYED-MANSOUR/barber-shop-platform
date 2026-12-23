@@ -19,7 +19,13 @@ export function Services() {
           <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 py-6">
             <div className="flex min-w-0 items-center gap-5">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-cream/10 bg-coal">
-                <Photo src={servicePhoto(s.imageUrl, s.category, 'small')} alt={s.nameEn} className="h-full w-full object-cover object-center" />
+                {servicePhoto(s.imageUrl, s.slug, 'small') ? (
+                  <Photo src={servicePhoto(s.imageUrl, s.slug, 'small')!} alt={s.nameEn} className="h-full w-full object-cover object-center" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-coal via-ink to-coal">
+                    <span className="font-display text-[10px] tracking-[0.2em] text-brass/70">F&amp;B</span>
+                  </div>
+                )}
               </div>
               <div className="max-w-xl">
               <p className="font-display text-2xl">{s.nameEn} <span className="font-arabic text-base text-muted" dir="rtl">{s.nameAr}</span></p>
