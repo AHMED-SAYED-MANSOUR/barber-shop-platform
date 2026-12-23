@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../db.js';
+import { drainNotifications } from './notifications.js';
 import { asyncHandler, validate } from '../lib/validate.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -589,6 +590,15 @@ adminRouter.get(
       })),
       counts: counts.map((c) => ({ status: c.status, count: c._count._all })),
     });
+  }),
+);
+
+adminRouter.post(
+  '/notifications/drain',
+  asyncHandler(async (req, res) => {
+    const result = await drainNotifications(25);
+    await audit({ action: 'admin.notification.drain', entity: 'Notification', entityId: null, after: result, req });
+    res.json(result);
   }),
 );
 

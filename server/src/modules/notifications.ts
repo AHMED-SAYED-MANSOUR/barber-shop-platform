@@ -1,0 +1,83 @@
+import { prisma } from '../db.js';
+import { config } from '../config.js';
+import { mailerConfigured, sendMail } from '../lib/mail.js';
+import { shopDateOf } from '../lib/time.js';
+
+type Payload = { reference?: string; startsAt?: string; service?: string; total?: string; customerName?: string };
+
+const money = (v?: string) => (v ? `${Number(v).toFixed(2)} EGP` : '');
+
+function buildMessage(template: string, payload: Payload, fallbackName: string) {
+  const when = payload.startsAt ? shopDateOf(new Date(payload.startsAt)).toFormat('cccc d LLLL, HH:mm') : 'your appointment';
+  const ref = payload.reference ?? '';
+  if (template === 'booking_confirmed') {
+    const subject = `Booking ${ref} confirmed for ${when}`;
+    const text = [
+      `Hello ${payload.customerName ?? fallbackName},`,
+      '',
+      `Your chair is booked: ${payload.service ?? 'appointment'} on ${when}.`,
+      `Reference ${ref}. Price ${money(payload.total)}. Pay at the shop, cash or card.`,
+      '',
+      'Need to change it? Cancel or reschedule from your account up to 12 hours before.',
+      '',
+      'Fade & Blade, 12 El Nasr St, Nasr City, Cairo',
+    ].join('\n');
+    const html = `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#1b1b1b">
+<p>Hello ${payload.customerName ?? fallbackName},</p>
+<p>Your chair is booked: <strong>${payload.service ?? 'appointment'}</strong> on <strong>${when}</strong>.</p>
+<p>Reference <strong>${ref}</strong>. Price <strong>${money(payload.total)}</strong>. Pay at the shop, cash or card.</p>
+<p>Need to change it? Cancel or reschedule from your account up to 12 hours before.</p>
+<p style="color:#666">Fade &amp; Blade, 12 El Nasr St, Nasr City, Cairo</p></div>`;
+    return { subject, text, html };
+  }
+  const subject = `Update for booking ${ref}`;
+  const text = `Hello ${payload.customerName ?? fallbackName}, this is an update about booking ${ref} on ${when}.`;
+  return { subject, text, html: `<p>${text}</p>` };
+}
+
+export type DrainResult = { attempted: number; sent: number; failed: number; skipped: number; reason?: string };
+
+export async function drainNotifications(limit = 20): Promise<DrainResult> {
+  if (!mailerConfigured()) {
+    return { attempted: 0, sent: 0, failed: 0, skipped: 0, reason: 'RESEND_API_KEY is not set on the server' };
+  }
+  const queued = await prisma.notification.findMany({
+    where: { status: 'QUEUED', channel: 'EMAIL' },
+    include: { user: { select: { email: true, name: true } } },
+    orderBy: { createdAt: 'asc' },
+    take: limit,
+  });
+
+  let sent = 0;
+  let failed = 0;
+  let skipped = 0;
+
+  for (const n of queued) {
+    const payload = (n.payload ?? {}) as Payload;
+    // A booking made without an account has no address on file, so the shop hears
+    // about it instead of the guest. Never pretend it reached the customer.
+    const to = n.user?.email ?? config.SHOP_NOTIFY_EMAIL;
+    if (!to) {
+      skipped += 1;
+      await prisma.notification.update({
+        where: { id: n.id },
+        data: { status: 'FAILED', error: 'No email address on file for this booking' },
+      });
+      continue;
+    }
+    const msg = buildMessage(n.template, payload, n.user?.name ?? 'there');
+    const subject = n.user?.email ? msg.subject : `[guest booking] ${msg.subject}`;
+    try {
+      await sendMail({ to, subject, html: msg.html, text: msg.text });
+      sent += 1;
+      await prisma.notification.update({ where: { id: n.id }, data: { status: 'SENT', sentAt: new Date(), error: null } });
+    } catch (err) {
+      failed += 1;
+      await prisma.notification.update({
+        where: { id: n.id },
+        data: { status: 'FAILED', error: err instanceof Error ? err.message.slice(0, 400) : 'send failed' },
+      });
+    }
+  }
+  return { attempted: queued.length, sent, failed, skipped };
+}

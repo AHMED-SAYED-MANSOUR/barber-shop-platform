@@ -11,6 +11,9 @@ const schema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   APP_ORIGIN: z.string().default('http://localhost:5173'),
   SHOP_TZ: z.string().default('Africa/Cairo'),
+  RESEND_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().default('Fade & Blade <onboarding@resend.dev>'),
+  SHOP_NOTIFY_EMAIL: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);

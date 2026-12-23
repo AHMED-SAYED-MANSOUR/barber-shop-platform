@@ -7,6 +7,10 @@ type Note = { id: string; channel: string; template: string; status: string; to:
 export function AdminNotifications() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['admin-notifications'], queryFn: () => api.get<{ notifications: Note[]; counts: { status: string; count: number }[] }>('/admin/notifications') });
+  const drain = useMutation({
+    mutationFn: () => api.post('/admin/notifications/drain', {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-notifications'] }),
+  });
   const setStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => api.patch('/admin/notifications/' + id, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-notifications'] }),
@@ -16,8 +20,12 @@ export function AdminNotifications() {
     <div>
       <p className="text-xs uppercase tracking-[0.3em] text-brass">Outbox</p>
       <h1 className="mb-2 font-display text-4xl">Notifications</h1>
-      <p className="mb-6 max-w-2xl text-sm text-muted">Every booking writes a message here. Nothing sends them yet — this is the queue a mail or WhatsApp worker will drain next, and you can mark one sent by hand after sending it yourself.</p>
-      <div className="mb-6 flex gap-3">
+      <p className="mb-6 max-w-2xl text-sm text-muted">Every booking writes a message here. The server sends the queued ones by email through Resend every couple of minutes, and you can push them through now. A booking made without an account has no customer address, so those go to the shop address instead and say so.</p>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <button className="btn btn-primary" disabled={drain.isPending} onClick={() => drain.mutate()}>
+          {drain.isPending ? 'Sending...' : 'Send queued now'}
+        </button>
+        {drain.data ? <span className="text-xs text-muted">Sent {String((drain.data as { sent?: number }).sent ?? 0)}, failed {String((drain.data as { failed?: number }).failed ?? 0)}</span> : null}
         {(data?.counts ?? []).map((c) => (
           <div key={c.status} className="card px-4 py-2 text-sm">
             <span className="text-muted">{c.status.toLowerCase()}</span> <strong className="text-brass">{c.count}</strong>
