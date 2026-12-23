@@ -10,8 +10,18 @@ export class AppError extends Error {
   }
 }
 
-export const badRequest = (message: string, details?: unknown) => new AppError(400, 'BAD_REQUEST', message, details);
-export const unauthorized = (message = 'Authentication required') => new AppError(401, 'UNAUTHORIZED', message);
-export const forbidden = (message = 'Not allowed') => new AppError(403, 'FORBIDDEN', message);
-export const notFound = (message = 'Not found') => new AppError(404, 'NOT_FOUND', message);
-export const conflict = (message: string, details?: unknown) => new AppError(409, 'CONFLICT', message, details);
+export function badRequest(message: string, details?: unknown): never {
+  throw new AppError(400, 'BAD_REQUEST', message, details);
+}
+export function unauthorized(message = 'Authentication required'): never {
+  throw new AppError(401, 'UNAUTHORIZED', message);
+}
+export function forbidden(message = 'Not allowed'): never {
+  throw new AppError(403, 'FORBIDDEN', message);
+}
+export function notFound(message = 'Not found'): never {
+  throw new AppError(404, 'NOT_FOUND', message);
+}
+export function conflict(message: string, details?: unknown): never {
+  throw new AppError(409, 'CONFLICT', message, details);
+}

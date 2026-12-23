@@ -121,7 +121,7 @@ bookingsRouter.post(
             data: {
               reference,
               userId: user.id,
-              serviceId: service.id,
+              serviceId: service!.id,
               offerId: offer?.id ?? null,
               status: 'CONFIRMED',
               startsAt,
@@ -146,7 +146,7 @@ bookingsRouter.post(
               bookingId: booking.id,
               channel: 'EMAIL',
               template: 'booking_confirmed',
-              payload: { reference: booking.reference, startsAt: booking.startsAt.toISOString(), service: service.nameEn, total: price.total.toFixed(2) },
+              payload: { reference: booking.reference, startsAt: booking.startsAt.toISOString(), service: service!.nameEn, total: price.total.toFixed(2) },
             },
           });
           return tx.booking.findUniqueOrThrow({ where: { id: booking.id }, include: { service: true, payment: true } });
@@ -154,6 +154,8 @@ bookingsRouter.post(
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     }
+
+    if (!created) throw conflict('That time was just taken. Pick another slot.', { code: 'SLOT_TAKEN' });
 
     await audit({
       action: 'booking.create',

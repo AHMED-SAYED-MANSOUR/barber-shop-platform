@@ -59,7 +59,7 @@ async function main() {
     { slug: 'cut-and-beard', nameEn: 'Cut + beard', nameAr: 'قصّة ودقن', durationMinutes: 70, price: D(360), category: 'PACKAGE', sortOrder: 5, descriptionEn: 'The full reset: cut, beard sculpt, hot towel.', descriptionAr: 'الباكدج الكامل: قصّة وتشكيل دقن وفوطة سخنة.' },
     { slug: 'kids-cut', nameEn: 'Kids cut', nameAr: 'قصّة أطفال', durationMinutes: 30, price: D(120), category: 'KIDS', sortOrder: 6, descriptionEn: 'Under 12s, cartoons on the screen.', descriptionAr: 'تحت ١٢ سنة، وكارتون على الشاشة.' },
     { slug: 'beard-colour', nameEn: 'Beard colour', nameAr: 'صبغة دقن', durationMinutes: 40, price: D(220), category: 'COLOR', sortOrder: 7, descriptionEn: 'Grey blending, ammonia-free.', descriptionAr: 'تغطية الشيب بألوان من غير أمونيا.' },
-  ];
+  ] as const;
   for (const s of services) {
     await prisma.service.upsert({
       where: { slug: s.slug },

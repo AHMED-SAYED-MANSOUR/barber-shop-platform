@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -22,6 +25,13 @@ export function createApp() {
   app.use('/api', optionalAuth, catalogRouter);
   app.use('/api', availabilityRouter);
   app.use('/api/bookings', bookingsRouter);
+
+  // Serve the built customer site when it exists (single-process deploy).
+  const webDist = join(dirname(fileURLToPath(import.meta.url)), '../../../web/dist');
+  if (existsSync(webDist)) {
+    app.use(express.static(webDist, { index: false, maxAge: '1h' }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(join(webDist, 'index.html')));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

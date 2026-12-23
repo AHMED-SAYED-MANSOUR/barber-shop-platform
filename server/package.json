@@ -6,15 +6,16 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/server.js",
+    "start": "node dist/src/server.js",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy && tsx prisma/apply-constraints.ts",
+    "db:migrate": "prisma migrate deploy && prisma db execute --file prisma/sql/constraints.sql --schema prisma/schema.prisma",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:constraints": "prisma db execute --file prisma/sql/constraints.sql --schema prisma/schema.prisma"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
