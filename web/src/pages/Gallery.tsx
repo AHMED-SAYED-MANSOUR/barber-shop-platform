@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type GalleryItem } from '../lib/api';
 import { SectionTitle } from '../components/ui';
 import { resolvePhoto } from '../lib/photos';
+import { Photo } from '../components/Photo';
 
 export function Gallery() {
   const { data } = useQuery({ queryKey: ['gallery'], queryFn: () => api.get<{ items: GalleryItem[] }>('/gallery') });
@@ -13,11 +14,10 @@ export function Gallery() {
         {data?.items.map((g) => (
           <figure key={g.id} className="flex flex-col overflow-hidden rounded-2xl border border-cream/10 bg-coal">
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-br from-slate2 to-ink">
-              <img
+              <Photo
                 src={resolvePhoto(g.imageUrl, g.styleTag)}
                 alt={g.title}
                 className="absolute inset-0 h-full w-full object-cover object-[center_35%] transition duration-700 hover:scale-[1.03]"
-                loading="lazy"
               />
             </div>
             <figcaption className="bg-coal p-4">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { resolvePhoto } from '../../lib/photos';
+import { Photo } from '../../components/Photo';
 
 type Item = { id: string; title: string; titleAr: string | null; imageUrl: string; styleTag: string | null; barberName: string | null; sortOrder: number; isPublished: boolean };
 
@@ -32,7 +33,7 @@ export function AdminGallery() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {data?.items.map((item) => (
           <div key={item.id} className="card overflow-hidden p-0">
-            <img src={resolvePhoto(item.imageUrl, item.styleTag)} alt={item.title} className="h-40 w-full object-cover" />
+            <Photo src={resolvePhoto(item.imageUrl, item.styleTag, 'small')} alt={item.title} className="h-40 w-full object-cover" />
             <div className="p-4">
               <p className="font-display text-lg">{item.title}</p>
               <p className="text-xs text-muted">{item.barberName ?? '—'} · {item.styleTag ?? '—'} · order {item.sortOrder}</p>

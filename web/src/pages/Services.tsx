@@ -4,6 +4,7 @@ import { api, type Service } from '../lib/api';
 import { formatMoney } from '../lib/utils';
 import { Card, SectionTitle } from '../components/ui';
 import { servicePhoto } from '../lib/photos';
+import { Photo } from '../components/Photo';
 
 export function Services() {
   const { data, isLoading, isError } = useQuery({ queryKey: ['services'], queryFn: () => api.get<{ services: Service[] }>('/services') });
@@ -18,7 +19,7 @@ export function Services() {
           <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 py-6">
             <div className="flex min-w-0 items-center gap-5">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-cream/10 bg-coal">
-                <img src={servicePhoto(s.imageUrl, s.category)} alt={s.nameEn} loading="lazy" className="h-full w-full object-cover object-center" />
+                <Photo src={servicePhoto(s.imageUrl, s.category, 'small')} alt={s.nameEn} className="h-full w-full object-cover object-center" />
               </div>
               <div className="max-w-xl">
               <p className="font-display text-2xl">{s.nameEn} <span className="font-arabic text-base text-muted" dir="rtl">{s.nameAr}</span></p>
