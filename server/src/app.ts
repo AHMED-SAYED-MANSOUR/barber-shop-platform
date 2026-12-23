@@ -11,6 +11,7 @@ import { authRouter } from './modules/auth.js';
 import { catalogRouter } from './modules/catalog.js';
 import { availabilityRouter, bookingsRouter } from './modules/bookings.js';
 import { adminRouter } from './modules/admin.js';
+import { waitRouter } from './modules/wait.js';
 import { optionalAuth } from './middleware/auth.js';
 
 export function createApp() {
@@ -27,6 +28,7 @@ export function createApp() {
   app.use('/api', availabilityRouter);
   app.use('/api/bookings', bookingsRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api', waitRouter);
 
   // Serve the built customer site when it exists (single-process deploy).
   const webDist = join(dirname(fileURLToPath(import.meta.url)), '../../../web/dist');

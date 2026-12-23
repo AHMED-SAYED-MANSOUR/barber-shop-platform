@@ -8,6 +8,7 @@ const links = [
   { to: '/services', label: 'Services' },
   { to: '/offers', label: 'Offers' },
   { to: '/gallery', label: 'Gallery' },
+  { to: '/play', label: 'Waiting room' },
   { to: '/book', label: 'Book' },
 ];
 
@@ -56,7 +57,7 @@ export function SiteHeader() {
       {open && (
         <div className="glass mx-4 rounded-2xl p-4 md:hidden">
           {[...links, { to: user ? '/account' : '/login', label: user ? 'My bookings' : 'Sign in' }].map((l) => (
-            <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block px-2 py-3 text-sm text-cream/85">{l.label}</Link>
+            <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="block px-2 py-3 text-sm text-cream/80">{l.label}</Link>
           ))}
         </div>
       )}

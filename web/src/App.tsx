@@ -8,6 +8,7 @@ import { Offers } from './pages/Offers';
 import { Gallery } from './pages/Gallery';
 import { Book } from './pages/Book';
 import { Account } from './pages/Account';
+import { Play } from './pages/Play';
 import { Login, Register } from './pages/Auth';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { Dashboard } from './pages/admin/Dashboard';
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/book" element={<Book />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/play" element={<Play />} />
           <Route path="/account" element={<Account />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Dashboard />} />

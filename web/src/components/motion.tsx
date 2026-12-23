@@ -165,3 +165,17 @@ export function PageTransition() {
   }, [location.pathname]);
   return null;
 }
+
+export function MaskIn({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return;
+    const tween = gsap.fromTo(el, { clipPath: 'inset(0% 0% 100% 0%)', scale: 1.08 }, {
+      clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1.3, ease: 'expo.out',
+      scrollTrigger: { trigger: el, start: 'top 92%', once: true },
+    });
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); };
+  }, []);
+  return <div ref={ref} className={className}>{children}</div>;
+}
