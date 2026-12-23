@@ -120,6 +120,40 @@ describe('admin endpoints', () => {
     expect(stillQueued).toBe(1);
   });
 
+  it('deletes a customer who holds no bookings, and kills the session with it', async () => {
+    const email = `throwaway-${Date.now()}@example.com`;
+    const token = await registerUser(email);
+    const customer = await prisma.user.findUniqueOrThrow({ where: { email } });
+
+    const res = await request(app).delete(`/api/admin/customers/${customer.id}`).set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(204);
+
+    expect(await prisma.user.findUnique({ where: { id: customer.id } })).toBeNull();
+    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+    expect(me.status).toBe(401);
+  });
+
+  it('refuses to delete a customer with booking history on file', async () => {
+    const email = `keeps-${Date.now()}@example.com`;
+    const token = await registerUser(email);
+    await request(app).post('/api/bookings').set('Authorization', `Bearer ${token}`).send({ serviceSlug: 'signature-cut', startsAt: at(openDate(3), 12, 0) });
+    const customer = await prisma.user.findUniqueOrThrow({ where: { email } });
+
+    const res = await request(app).delete(`/api/admin/customers/${customer.id}`).set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toContain('bookings on file');
+    expect(await prisma.user.findUnique({ where: { id: customer.id } })).not.toBeNull();
+  });
+
+  it('does not let a customer delete another account', async () => {
+    const email = `victim-${Date.now()}@example.com`;
+    await registerUser(email);
+    const target = await prisma.user.findUniqueOrThrow({ where: { email } });
+    const res = await request(app).delete(`/api/admin/customers/${target.id}`).set('Authorization', `Bearer ${customerToken}`);
+    expect(res.status).toBe(403);
+    expect(await prisma.user.findUnique({ where: { id: target.id } })).not.toBeNull();
+  });
+
   it('blocks a customer from the gallery and services admin routes', async () => {
     for (const path of ['/api/admin/gallery', '/api/admin/services', '/api/admin/payments', '/api/admin/customers', '/api/admin/calendar?month=2026-12']) {
       const res = await request(app).get(path).set('Authorization', `Bearer ${customerToken}`);

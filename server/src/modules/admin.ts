@@ -469,6 +469,25 @@ adminRouter.get(
   }),
 );
 
+// Removing an account is only safe while it holds no booking history: the diary
+// is the shop's record, so a customer who has ever booked stays on file.
+adminRouter.delete(
+  '/customers/:id',
+  requireRole('ADMIN'),
+  validate(z.object({ id: z.string().uuid() }), 'params'),
+  asyncHandler(async (req, res) => {
+    const customer = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, role: true, email: true, name: true } });
+    if (!customer || customer.role !== 'CUSTOMER') throw notFound('Customer not found');
+    const bookings = await prisma.booking.count({ where: { userId: customer.id } });
+    if (bookings > 0) {
+      throw conflict('That customer has bookings on file, so the account cannot be deleted. Deactivate it instead, or cancel and clear the bookings first.');
+    }
+    await prisma.user.delete({ where: { id: customer.id } });
+    await audit({ action: 'admin.customer.delete', entity: 'User', entityId: customer.id, before: { email: customer.email, name: customer.name }, req });
+    res.status(204).send();
+  }),
+);
+
 const gallerySchema = z.object({
   title: z.string().trim().min(2).max(80),
   titleAr: z.string().trim().max(80).nullable().optional(),
