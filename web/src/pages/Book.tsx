@@ -95,6 +95,14 @@ export function Book() {
 
   const dates = Array.from({ length: 10 }, (_, i) => new Date(Date.now() + (i + 1) * 864e5));
 
+  // The server sends "Today", "Tomorrow" and weekday names in English; the page says
+  // them in whichever language the customer picked.
+  const dayWord = (label: string) => {
+    const key = `day.${label}`;
+    const said = t(key);
+    return said === key ? label : said;
+  };
+
   if (created) {
     return (
       <section className="mx-auto max-w-2xl px-5 pb-24 pt-32">
@@ -168,14 +176,14 @@ export function Book() {
                     onClick={() => { setDate(o.date); setSlot({ startsAt: o.startsAt, label: o.label, available: true } as Slot); }}
                     className="rounded-full border border-cream/15 px-4 py-2 text-sm hover:border-brass hover:text-brass"
                   >
-                    {digits(o.dayLabel, lang)} · {digits(o.label, lang)}
+                    {dayWord(o.dayLabel)} · {digits(o.label, lang)}
                   </button>
                 ))}
               </div>
               {suggestions.data.quietestWindow ? (
                 <p className="mt-3 text-xs text-muted">
                   {t('book.quietest', {
-                    weekday: suggestions.data.quietestWindow.weekday,
+                    weekday: dayWord(suggestions.data.quietestWindow.weekday),
                     from: digits(`${String(suggestions.data.quietestWindow.fromHour).padStart(2, '0')}:00`, lang),
                     to: digits(`${String(suggestions.data.quietestWindow.toHour).padStart(2, '0')}:00`, lang),
                     count: suggestions.data.basedOn.bookingsConsidered,
