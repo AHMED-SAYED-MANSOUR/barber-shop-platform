@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth.js';
 import { catalogRouter } from './modules/catalog.js';
 import { availabilityRouter, bookingsRouter } from './modules/bookings.js';
+import { adminRouter } from './modules/admin.js';
 import { optionalAuth } from './middleware/auth.js';
 
 export function createApp() {
@@ -25,6 +26,7 @@ export function createApp() {
   app.use('/api', optionalAuth, catalogRouter);
   app.use('/api', availabilityRouter);
   app.use('/api/bookings', bookingsRouter);
+  app.use('/api/admin', adminRouter);
 
   // Serve the built customer site when it exists (single-process deploy).
   const webDist = join(dirname(fileURLToPath(import.meta.url)), '../../../web/dist');

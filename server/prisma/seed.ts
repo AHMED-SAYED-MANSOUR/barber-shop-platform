@@ -149,6 +149,30 @@ async function main() {
     create: { name: 'Ahmed Mansour', email: 'ahmed@example.com', passwordHash: password, role: 'CUSTOMER', phone: '+201125945840' },
   });
 
+  const pastCount = await prisma.booking.count({ where: { startsAt: { lt: new Date() } } });
+  if (pastCount === 0) {
+    const customer = await prisma.user.findUnique({ where: { email: 'ahmed@example.com' } });
+    const allServices = await prisma.service.findMany({ orderBy: { sortOrder: 'asc' } });
+    const statuses = ['COMPLETED', 'COMPLETED', 'COMPLETED', 'COMPLETED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'] as const;
+    let n = 0;
+    if (customer) {
+      for (let day = 30; day >= 1; day -= 1) {
+        const date = now.minus({ days: day }).startOf('day');
+        if (date.weekday === 5) continue;
+        for (const hour of [11, 13, 16, 18]) {
+          if ((day + hour) % 3 === 0) continue;
+          const svc = allServices[(day + hour) % allServices.length];
+          const start = date.set({ hour, minute: 0 });
+          const end = start.plus({ minutes: svc.durationMinutes });
+          const status = statuses[(day + hour) % statuses.length];
+          n += 1;
+          await prisma.booking.create({ data: { reference: 'BK-9' + String(n).padStart(5, '0'), userId: customer.id, serviceId: svc.id, status, startsAt: start.toUTC().toJSDate(), endsAt: end.toUTC().toJSDate(), priceOriginal: svc.price, discountAmount: new Prisma.Decimal(0), priceTotal: svc.price, currency: 'EGP', customerName: customer.name, customerPhone: customer.phone ?? '', createdAt: start.minus({ days: 2 }).toUTC().toJSDate() } });
+        }
+      }
+    }
+    console.log('[seed] historical bookings: ' + n);
+  }
+
   console.log('[seed] done: services, offers, hours, gallery, users');
 }
 
