@@ -464,3 +464,144 @@ adminRouter.get(
     });
   }),
 );
+
+const gallerySchema = z.object({
+  title: z.string().trim().min(2).max(80),
+  titleAr: z.string().trim().max(80).nullable().optional(),
+  imageUrl: z.string().trim().min(1).max(500),
+  styleTag: z.string().trim().max(40).nullable().optional(),
+  barberName: z.string().trim().max(60).nullable().optional(),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  isPublished: z.boolean().default(true),
+});
+
+adminRouter.get(
+  '/gallery',
+  asyncHandler(async (_req, res) => {
+    const items = await prisma.galleryItem.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }] });
+    res.json({ items });
+  }),
+);
+
+adminRouter.post(
+  '/gallery',
+  validate(gallerySchema),
+  asyncHandler(async (req, res) => {
+    const created = await prisma.galleryItem.create({ data: req.body as z.infer<typeof gallerySchema> });
+    await audit({ action: 'admin.gallery.create', entity: 'GalleryItem', entityId: created.id, after: req.body, req });
+    res.status(201).json({ item: created });
+  }),
+);
+
+adminRouter.patch(
+  '/gallery/:id',
+  validate(z.object({ id: z.string().uuid() }), 'params'),
+  validate(gallerySchema.partial()),
+  asyncHandler(async (req, res) => {
+    const updated = await prisma.galleryItem.update({ where: { id: req.params.id }, data: req.body as Partial<z.infer<typeof gallerySchema>> });
+    await audit({ action: 'admin.gallery.update', entity: 'GalleryItem', entityId: updated.id, after: req.body, req });
+    res.json({ item: updated });
+  }),
+);
+
+adminRouter.delete(
+  '/gallery/:id',
+  validate(z.object({ id: z.string().uuid() }), 'params'),
+  asyncHandler(async (req, res) => {
+    await prisma.galleryItem.delete({ where: { id: req.params.id } });
+    await audit({ action: 'admin.gallery.delete', entity: 'GalleryItem', entityId: req.params.id, req });
+    res.status(204).send();
+  }),
+);
+
+adminRouter.get(
+  '/payments',
+  validate(z.object({ status: z.enum(['PENDING', 'PAID', 'REFUNDED', 'FAILED']).optional(), limit: z.coerce.number().int().min(1).max(200).default(100) }), 'query'),
+  asyncHandler(async (req, res) => {
+    const { status, limit } = req.query as unknown as { status?: 'PENDING' | 'PAID' | 'REFUNDED' | 'FAILED'; limit: number };
+    const payments = await prisma.payment.findMany({
+      where: status ? { status } : {},
+      include: { booking: { include: { service: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    const totals = await prisma.payment.groupBy({ by: ['status'], _sum: { amount: true }, _count: { _all: true } });
+    res.json({
+      payments: payments.map((p) => ({
+        id: p.id,
+        bookingId: p.bookingId,
+        reference: p.booking.reference,
+        service: p.booking.service.nameEn,
+        customer: p.booking.customerName,
+        date: shopDay(p.booking.startsAt),
+        time: DateTime.fromJSDate(p.booking.startsAt).setZone(SHOP_TZ).toFormat('HH:mm'),
+        amount: p.amount.toFixed(2),
+        currency: p.currency,
+        provider: p.provider,
+        status: p.status,
+        paidAt: p.paidAt,
+      })),
+      totals: totals.map((t) => ({ status: t.status, amount: money(t._sum.amount), count: t._count._all })),
+    });
+  }),
+);
+
+adminRouter.patch(
+  '/payments/:id',
+  validate(z.object({ id: z.string().uuid() }), 'params'),
+  validate(z.object({ status: z.enum(['PENDING', 'PAID', 'REFUNDED', 'FAILED']) })),
+  asyncHandler(async (req, res) => {
+    const payment = await prisma.payment.findUnique({ where: { id: req.params.id } });
+    if (!payment) throw notFound('Payment not found');
+    const updated = await prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: req.body.status, paidAt: req.body.status === 'PAID' ? new Date() : payment.paidAt },
+    });
+    await audit({ action: 'admin.payment.status', entity: 'Payment', entityId: payment.id, before: { status: payment.status }, after: { status: updated.status }, req });
+    res.json({ payment: { id: updated.id, status: updated.status } });
+  }),
+);
+
+adminRouter.get(
+  '/notifications',
+  validate(z.object({ status: z.enum(['QUEUED', 'SENT', 'FAILED']).optional(), limit: z.coerce.number().int().min(1).max(200).default(100) }), 'query'),
+  asyncHandler(async (req, res) => {
+    const { status, limit } = req.query as unknown as { status?: 'QUEUED' | 'SENT' | 'FAILED'; limit: number };
+    const notifications = await prisma.notification.findMany({
+      where: status ? { status } : {},
+      include: { booking: { select: { reference: true } }, user: { select: { email: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    const counts = await prisma.notification.groupBy({ by: ['status'], _count: { _all: true } });
+    res.json({
+      notifications: notifications.map((n) => ({
+        id: n.id,
+        channel: n.channel,
+        template: n.template,
+        status: n.status,
+        payload: n.payload,
+        to: n.user?.email ?? null,
+        reference: n.booking?.reference ?? null,
+        createdAt: n.createdAt,
+        sentAt: n.sentAt,
+        error: n.error,
+      })),
+      counts: counts.map((c) => ({ status: c.status, count: c._count._all })),
+    });
+  }),
+);
+
+adminRouter.patch(
+  '/notifications/:id',
+  validate(z.object({ id: z.string().uuid() }), 'params'),
+  validate(z.object({ status: z.enum(['QUEUED', 'SENT', 'FAILED']) })),
+  asyncHandler(async (req, res) => {
+    const updated = await prisma.notification.update({
+      where: { id: req.params.id },
+      data: { status: req.body.status, sentAt: req.body.status === 'SENT' ? new Date() : null },
+    });
+    await audit({ action: 'admin.notification.status', entity: 'Notification', entityId: updated.id, after: { status: updated.status }, req });
+    res.json({ notification: { id: updated.id, status: updated.status } });
+  }),
+);

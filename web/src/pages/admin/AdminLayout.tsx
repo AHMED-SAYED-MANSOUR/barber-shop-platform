@@ -1,15 +1,19 @@
 import { NavLink, Navigate, Outlet } from 'react-router-dom';
-import { BarChart3, CalendarDays, Clock, Scissors, Tag, Users } from 'lucide-react';
+import { BarChart3, Bell, CalendarDays, Clock, CreditCard, Images, Scissors, Tag, Users } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 
 const nav = [
   { to: '/admin', label: 'Overview', icon: BarChart3, end: true },
-  { to: '/admin/bookings', label: 'Bookings', icon: CalendarDays },
+  { to: '/admin/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/admin/bookings', label: 'Bookings', icon: BarChart3 },
   { to: '/admin/services', label: 'Services', icon: Scissors },
   { to: '/admin/offers', label: 'Offers', icon: Tag },
   { to: '/admin/hours', label: 'Hours & holidays', icon: Clock },
   { to: '/admin/customers', label: 'Customers', icon: Users },
+  { to: '/admin/gallery', label: 'Gallery', icon: Images },
+  { to: '/admin/payments', label: 'Payments', icon: CreditCard },
+  { to: '/admin/notifications', label: 'Notifications', icon: Bell },
 ];
 
 export function AdminLayout() {

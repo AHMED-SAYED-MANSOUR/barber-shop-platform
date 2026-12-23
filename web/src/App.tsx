@@ -17,6 +17,10 @@ import { AdminServices } from './pages/admin/Services';
 import { AdminOffers } from './pages/admin/Offers';
 import { AdminHours } from './pages/admin/Hours';
 import { AdminCustomers } from './pages/admin/Customers';
+import { AdminCalendar } from './pages/admin/Calendar';
+import { AdminGallery } from './pages/admin/Gallery';
+import { AdminPayments } from './pages/admin/Payments';
+import { AdminNotifications } from './pages/admin/Notifications';
 
 export default function App() {
   useSmoothScroll();
@@ -43,6 +47,10 @@ export default function App() {
             <Route path="offers" element={<AdminOffers />} />
             <Route path="hours" element={<AdminHours />} />
             <Route path="customers" element={<AdminCustomers />} />
+            <Route path="calendar" element={<AdminCalendar />} />
+            <Route path="gallery" element={<AdminGallery />} />
+            <Route path="payments" element={<AdminPayments />} />
+            <Route path="notifications" element={<AdminNotifications />} />
           </Route>
           <Route path="*" element={<div className="mx-auto max-w-xl px-5 pt-40 text-center"><p className="font-display text-4xl">404</p><p className="mt-2 text-muted">That page is not here.</p></div>} />
         </Routes>
