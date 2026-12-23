@@ -9,6 +9,13 @@ import { Gallery } from './pages/Gallery';
 import { Book } from './pages/Book';
 import { Account } from './pages/Account';
 import { Login, Register } from './pages/Auth';
+import { AdminLayout } from './pages/admin/AdminLayout';
+import { Dashboard } from './pages/admin/Dashboard';
+import { AdminBookings } from './pages/admin/Bookings';
+import { AdminServices } from './pages/admin/Services';
+import { AdminOffers } from './pages/admin/Offers';
+import { AdminHours } from './pages/admin/Hours';
+import { AdminCustomers } from './pages/admin/Customers';
 
 export default function App() {
   useSmoothScroll();
@@ -27,6 +34,14 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="bookings" element={<AdminBookings />} />
+            <Route path="services" element={<AdminServices />} />
+            <Route path="offers" element={<AdminOffers />} />
+            <Route path="hours" element={<AdminHours />} />
+            <Route path="customers" element={<AdminCustomers />} />
+          </Route>
           <Route path="*" element={<div className="mx-auto max-w-xl px-5 pt-40 text-center"><p className="font-display text-4xl">404</p><p className="mt-2 text-muted">That page is not here.</p></div>} />
         </Routes>
       </main>
