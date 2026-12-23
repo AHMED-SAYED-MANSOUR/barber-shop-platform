@@ -70,7 +70,7 @@ describe('checkout pricing and booking limits', () => {
     const third = await request(app).post('/api/bookings').set('Authorization', `Bearer ${token}`).send({ serviceSlug: 'signature-cut', startsAt: at(openDate(4), 16, 0) });
     expect(third.status).toBe(409);
     expect(third.body.error.code).toBe('BOOKING_LIMIT');
-    expect(third.body.error.message).toMatch(/limit/i);
+    expect(third.body.error.message).toContain('You already hold 2 upcoming bookings and the limit is 2');
     expect(await prisma.booking.count()).toBe(2);
   });
 

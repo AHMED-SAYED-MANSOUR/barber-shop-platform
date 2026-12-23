@@ -166,7 +166,7 @@ bookingsRouter.post(
       throw new AppError(
         409,
         'BOOKING_LIMIT',
-        `You already hold ${active} upcoming bookings, which is the limit. Cancel one from your account or call the shop.`,
+        `You already hold ${active} upcoming bookings and the limit is ${config.MAX_ACTIVE_BOOKINGS}. Cancel one from your account or call the shop.`,
       );
     }
 
