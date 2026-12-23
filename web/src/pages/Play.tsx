@@ -34,7 +34,7 @@ function WaitBanner() {
 }
 
 function BladeStop() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [running, setRunning] = useState(false);
   const [pos, setPos] = useState(0.5);
   const [score, setScore] = useState(0);
@@ -111,9 +111,9 @@ function BladeStop() {
           <p className="font-display text-2xl">{t('play.bladeStop')}</p>
         </div>
         <div className="flex gap-4 text-sm">
-          <span>{t('play.score')} <strong className="text-brass">{score}</strong></span>
-          <span>{t('play.streak')} <strong>{streak}</strong></span>
-          <span>{t('play.best')} <strong>{best}</strong></span>
+          <span>{t('play.score')} <strong className="text-brass">{digits(score, lang)}</strong></span>
+          <span>{t('play.streak')} <strong>{digits(streak, lang)}</strong></span>
+          <span>{t('play.best')} <strong>{digits(best, lang)}</strong></span>
           <span>{'✂'.repeat(Math.max(0, lives))}</span>
         </div>
       </div>
@@ -123,7 +123,7 @@ function BladeStop() {
         <span className="absolute inset-y-2 w-[3px] rounded bg-cream shadow-glow" style={{ left: `calc(${pos * 100}% - 1px)` }} />
         {!running && (
           <span className="absolute inset-0 flex items-center justify-center font-display text-xl text-cream">
-            {lives <= 0 ? 'Done — ' + score + ' points. Tap to play again.' : 'Tap to start'}
+            {lives <= 0 ? 'Done - ' + digits(score, lang) + ' points. Tap to play again.' : 'Tap to start'}
           </span>
         )}
       </button>
@@ -157,7 +157,7 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 function StyleMatch() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [cards, setCards] = useState<GameCard[]>([]);
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
@@ -229,7 +229,7 @@ function StyleMatch() {
 }
 
 export function Play() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   return (
     <section className="mx-auto max-w-5xl px-5 pb-24 pt-32">
       <Badge>{t('play.kicker')}</Badge>

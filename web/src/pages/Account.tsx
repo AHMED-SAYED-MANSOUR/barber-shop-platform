@@ -36,8 +36,8 @@ export function Account() {
         <Button variant="ghost" onClick={() => logout()}>{t('account.signOut')}</Button>
       </div>
       <Card className="mb-8 grid grid-cols-3 gap-4 text-center">
-        <div><p className="font-display text-2xl">{user.upcomingBookings}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.upcomingStat')}</p></div>
-        <div><p className="font-display text-2xl text-brass">{user.loyaltyPoints}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pointsStat')}</p></div>
+        <div><p className="font-display text-2xl">{digits(user.upcomingBookings, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.upcomingStat')}</p></div>
+        <div><p className="font-display text-2xl text-brass">{digits(user.loyaltyPoints, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pointsStat')}</p></div>
         <div><p className="font-display text-2xl">{digits(past.length, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pastStat')}</p></div>
       </Card>
 
@@ -49,9 +49,9 @@ export function Account() {
             <p className="text-sm text-muted">{t('account.worth', { value: formatMoney(loyalty.data?.valueEgp ?? '0', 'EGP', lang) })}</p>
           </div>
           <div className="flex gap-6 text-sm">
-            <div><p className="font-display text-xl">{loyalty.data?.earned ?? 0}</p><p className="text-xs text-muted">{t('account.earned')}</p></div>
-            <div><p className="font-display text-xl">{loyalty.data?.spent ?? 0}</p><p className="text-xs text-muted">{t('account.spent')}</p></div>
-            <div><p className="font-display text-xl">{loyalty.data?.visits ?? 0}</p><p className="text-xs text-muted">{t('account.visits')}</p></div>
+            <div><p className="font-display text-xl">{digits(loyalty.data?.earned ?? 0, lang)}</p><p className="text-xs text-muted">{t('account.earned')}</p></div>
+            <div><p className="font-display text-xl">{digits(loyalty.data?.spent ?? 0, lang)}</p><p className="text-xs text-muted">{t('account.spent')}</p></div>
+            <div><p className="font-display text-xl">{digits(loyalty.data?.visits ?? 0, lang)}</p><p className="text-xs text-muted">{t('account.visits')}</p></div>
           </div>
         </div>
         {(loyalty.data?.history.length ?? 0) > 0 ? (
