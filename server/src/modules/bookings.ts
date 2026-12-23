@@ -9,6 +9,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { audit } from '../lib/audit.js';
 import { SHOP_TZ } from '../lib/time.js';
 import { getSettings } from './settings.js';
+import { config } from '../config.js';
 import { assertBookable, listSlots } from './availability.js';
 
 export const availabilityRouter = Router();
@@ -29,6 +30,61 @@ availabilityRouter.get(
     if (!service) throw notFound('Service not found');
     const result = await listSlots({ date, durationMinutes: service.durationMinutes });
     res.json({ ...result, service: { id: service.id, slug: service.slug, durationMinutes: service.durationMinutes } });
+  }),
+);
+
+availabilityRouter.get(
+  '/quote',
+  validate(
+    z.object({
+      serviceSlug: z.string().min(1),
+      offerCode: z.string().trim().optional(),
+      redeemPoints: z.coerce.number().int().min(0).max(100000).optional(),
+    }),
+    'query',
+  ),
+  asyncHandler(async (req, res) => {
+    const { serviceSlug, offerCode, redeemPoints } = req.query as unknown as { serviceSlug: string; offerCode?: string; redeemPoints?: number };
+    const service = await prisma.service.findFirst({ where: { slug: serviceSlug, isActive: true } });
+    if (!service) throw notFound('Service not found');
+    const settings = await getSettings();
+
+    let offer = null as Awaited<ReturnType<typeof resolveOffer>>;
+    let offerError: string | null = null;
+    if (offerCode) {
+      try {
+        offer = await resolveOffer(offerCode, service.id, new Date());
+      } catch (err) {
+        // A bad code is an answer, not a crash: the checkout shows why it did not apply.
+        offerError = err instanceof Error ? err.message : 'That offer code is not valid';
+      }
+    }
+
+    const price = priceFor(service.price, offer);
+    const points = redeemPoints ?? 0;
+    const pointsWanted = new Prisma.Decimal(points).mul(settings.loyaltyPointValue).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const pointsDiscount = pointsWanted.greaterThan(price.total) ? price.total : pointsWanted;
+    const total = price.total.minus(pointsDiscount);
+
+    res.json({
+      service: { id: service.id, slug: service.slug, name: service.nameEn, durationMinutes: service.durationMinutes },
+      currency: 'EGP',
+      original: price.original.toFixed(2),
+      offer: offer
+        ? {
+            code: offer.code,
+            title: offer.titleEn,
+            discountType: offer.discountType,
+            discountValue: offer.discountValue.toFixed(2),
+            discount: price.discount.toFixed(2),
+          }
+        : null,
+      offerError,
+      pointsDiscount: pointsDiscount.toFixed(2),
+      redeemPoints: points,
+      total: total.toFixed(2),
+      maxRedeemablePoints: req.user ? (await prisma.user.findUnique({ where: { id: req.user.id }, select: { loyaltyPoints: true } }))?.loyaltyPoints ?? 0 : 0,
+    });
   }),
 );
 
@@ -100,6 +156,19 @@ bookingsRouter.post(
     const offer = await resolveOffer(body.offerCode, service.id, now);
     const price = priceFor(service.price, offer);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+
+    // A customer should not be able to hold the diary: cap how many upcoming
+    // bookings one account can keep at once, and say so plainly when it is hit.
+    const active = await prisma.booking.count({
+      where: { userId: user.id, status: { in: ['PENDING', 'CONFIRMED'] }, startsAt: { gte: now } },
+    });
+    if (active >= config.MAX_ACTIVE_BOOKINGS) {
+      throw new AppError(
+        409,
+        'BOOKING_LIMIT',
+        `You already hold ${active} upcoming bookings, which is the limit. Cancel one from your account or call the shop.`,
+      );
+    }
 
     // Points are spent at booking time: they come off the price here, and the
     // balance only moves inside the same transaction that creates the booking.

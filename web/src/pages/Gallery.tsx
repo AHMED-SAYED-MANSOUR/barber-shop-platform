@@ -11,9 +11,14 @@ export function Gallery() {
       <SectionTitle kicker="Portfolio" title="Previous cuts and beard work" lead="Filter by what you are after, then book the barber whose work you liked." />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {data?.items.map((g) => (
-          <figure key={g.id} className="overflow-hidden rounded-2xl border border-cream/10">
-            <div className="aspect-[4/5] bg-gradient-to-br from-slate2 to-ink">
-              <img src={resolvePhoto(g.imageUrl, g.styleTag)} alt={g.title} className="h-full w-full object-cover" loading="lazy" />
+          <figure key={g.id} className="flex flex-col overflow-hidden rounded-2xl border border-cream/10 bg-coal">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-br from-slate2 to-ink">
+              <img
+                src={resolvePhoto(g.imageUrl, g.styleTag)}
+                alt={g.title}
+                className="absolute inset-0 h-full w-full object-cover object-[center_35%] transition duration-700 hover:scale-[1.03]"
+                loading="lazy"
+              />
             </div>
             <figcaption className="bg-coal p-4">
               <p className="font-display text-lg">{g.title}</p>

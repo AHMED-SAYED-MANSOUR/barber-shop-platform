@@ -23,7 +23,7 @@ export function Book() {
   const [service, setService] = useState<Service | null>(null);
   const [date, setDate] = useState(() => isoDate(new Date(Date.now() + 2 * 864e5)));
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [offerCode, setOfferCode] = useState('');
+  const [offerCode, setOfferCode] = useState((params.get('offer') ?? '').toUpperCase());
   const [notes, setNotes] = useState('');
   const [created, setCreated] = useState<Booking | null>(null);
   const [redeemPoints, setRedeemPoints] = useState(0);
@@ -43,6 +43,23 @@ export function Book() {
     queryKey: ['loyalty'],
     queryFn: () => api.get<{ points: number; pointValue: string; valueEgp: string }>('/loyalty'),
     enabled: Boolean(user),
+  });
+
+  type Quote = {
+    original: string;
+    offer: { code: string; title: string; discount: string } | null;
+    offerError: string | null;
+    pointsDiscount: string;
+    redeemPoints: number;
+    total: string;
+  };
+
+  // The server prices the visit, so the checkout shows the same numbers the
+  // booking will be written with, offer and points included.
+  const quote = useQuery({
+    queryKey: ['quote', chosen?.slug, offerCode, redeemPoints],
+    queryFn: () => api.get<Quote>(`/quote?serviceSlug=${chosen!.slug}${offerCode ? `&offerCode=${encodeURIComponent(offerCode)}` : ''}${redeemPoints > 0 ? `&redeemPoints=${redeemPoints}` : ''}`),
+    enabled: Boolean(chosen) && step === 2,
   });
 
   // Real openings for this service, straight from the calendar.
@@ -84,6 +101,11 @@ export function Book() {
           <p className="font-display text-3xl">You are in the book.</p>
           <p className="mt-2 text-muted">Booking {created.reference} · {created.date} at {created.time}</p>
           <p className="mt-1 text-sm text-muted">{created.service.nameEn} · {formatMoney(created.priceTotal, created.currency)}</p>
+          {Number(created.discountAmount) > 0 ? (
+            <p className="mt-1 text-sm text-brass">
+              {formatMoney(created.priceOriginal, created.currency)} minus {formatMoney(created.discountAmount, created.currency)} in offers and points
+            </p>
+          ) : null}
           <div className="mt-8 flex justify-center gap-3">
             <Button onClick={() => navigate('/account')}>My bookings</Button>
             <Button variant="ghost" onClick={() => { setCreated(null); setStep(0); setSlot(null); }}>Book another</Button>
@@ -96,6 +118,12 @@ export function Book() {
   return (
     <section className="mx-auto max-w-3xl px-5 pb-24 pt-32">
       <SectionTitle kicker="Booking" title="Pick a chair, pick a time" lead="The slot is held the moment you confirm. Cancel free up to 12 hours before." />
+      {offerCode ? (
+        <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-brass/40 bg-brass/10 px-4 py-2 text-sm">
+          <span className="text-brass">Offer {offerCode} is applied</span>
+          <button type="button" className="text-xs text-muted underline underline-offset-4" onClick={() => setOfferCode('')}>remove</button>
+        </div>
+      ) : null}
 
       <ol className="mb-8 flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-muted">
         {steps.map((s, i) => (
@@ -201,13 +229,31 @@ export function Book() {
         <Card>
           <p className="font-display text-2xl">{chosen.nameEn}</p>
           <p className="mt-1 text-muted">{date} at {slot.label} · {chosen.durationMinutes} min</p>
-          <p className="mt-4 font-display text-3xl text-brass">{formatMoney(chosen.price)}</p>
+          {offerCode && quote.data?.offer ? (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brass/40 bg-brass/10 px-4 py-3">
+              <span className="text-sm text-brass">Offer {quote.data.offer.code} applied</span>
+              <span className="text-sm text-muted">{quote.data.offer.title}</span>
+              <button type="button" className="ml-auto text-xs text-muted underline underline-offset-4" onClick={() => setOfferCode('')}>Remove</button>
+            </div>
+          ) : null}
+
+          <div className="mt-4 space-y-1 rounded-xl border border-cream/10 bg-coal/60 p-4 text-sm">
+            <div className="flex justify-between"><span className="text-muted">Service</span><span>{formatMoney(quote.data?.original ?? chosen.price)}</span></div>
+            {quote.data?.offer ? (
+              <div className="flex justify-between text-brass"><span>Offer {quote.data.offer.code}</span><span>−{formatMoney(quote.data.offer.discount)}</span></div>
+            ) : null}
+            {quote.data && Number(quote.data.pointsDiscount) > 0 ? (
+              <div className="flex justify-between text-brass"><span>Loyalty points ({quote.data.redeemPoints})</span><span>−{formatMoney(quote.data.pointsDiscount)}</span></div>
+            ) : null}
+            <div className="mt-2 flex justify-between border-t border-cream/10 pt-2 font-display text-xl"><span>Total</span><span className="text-brass">{formatMoney(quote.data?.total ?? chosen.price)}</span></div>
+          </div>
 
           <div className="mt-6 grid gap-3">
             <label className="text-sm text-muted">
               Offer code (optional)
               <Input className="mt-2" value={offerCode} onChange={(e) => setOfferCode(e.target.value.toUpperCase())} placeholder="FIRST20" />
             </label>
+            {quote.data?.offerError ? <p className="text-sm text-red-300">{quote.data.offerError}</p> : null}
             {user && (loyalty.data?.points ?? 0) > 0 ? (
               <label className="text-sm text-muted">
                 Use your points ({loyalty.data?.points} available, worth {formatMoney(loyalty.data?.valueEgp ?? '0')})

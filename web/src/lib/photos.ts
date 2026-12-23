@@ -14,3 +14,17 @@ export const photo = (tag: string | null) =>
 // to the style-tagged photo so a missing local asset never shows a broken image.
 export const resolvePhoto = (imageUrl: string | null, styleTag: string | null) =>
   imageUrl && /^https?:\/\//i.test(imageUrl) ? imageUrl : photo(styleTag);
+
+const categoryTag: Record<string, string> = {
+  HAIR: 'crop',
+  BEARD: 'beard',
+  SHAVE: 'classic',
+  COMBO: 'fade',
+  COLOUR: 'curly',
+  KIDS: 'buzz',
+};
+
+export const servicePhoto = (imageUrl: string | null, category: string) =>
+  imageUrl && /^https?:\/\//i.test(imageUrl) ? imageUrl : photo(categoryTag[category] ?? 'crop');
+
+export const offerPhoto = (code: string) => photo(code === 'MIDWEEK50' ? 'fade' : 'beard');
