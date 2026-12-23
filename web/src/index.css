@@ -34,9 +34,9 @@ body {
 
 .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-medium transition-colors duration-300; }
 .btn-primary { @apply bg-brass text-ink hover:bg-brasslight; }
-.btn-ghost { @apply border border-cream/15 text-cream hover:border-brass/60 hover:text-brasslight; }
+.btn-ghost { @apply border border-cream/20 text-cream hover:border-brass/60 hover:text-brasslight; }
 
-.field { @apply w-full rounded-xl border border-cream/12 bg-coal/80 px-4 py-3 text-cream placeholder:text-muted/60 outline-none transition focus:border-brass/70; }
+.field { @apply w-full rounded-xl border border-cream/10 bg-coal/80 px-4 py-3 text-cream placeholder:text-muted/60 outline-none transition focus:border-brass/70; }
 
 .card { @apply rounded-2xl border border-cream/10 bg-coal/70 p-6; }
 

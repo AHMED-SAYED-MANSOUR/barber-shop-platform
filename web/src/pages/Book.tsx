@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
@@ -18,7 +18,8 @@ export function Book() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [step, setStep] = useState(0);
+  const initialStep = params.get('step') === '1' ? 1 : 0;
+  const [step, setStep] = useState(initialStep);
   const [service, setService] = useState<Service | null>(null);
   const [date, setDate] = useState(() => isoDate(new Date(Date.now() + 2 * 864e5)));
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -36,6 +37,16 @@ export function Book() {
     queryFn: () => api.get<{ slots: Slot[]; closed: boolean; reason: string | null }>(`/availability?date=${date}&serviceSlug=${chosen!.slug}`),
     enabled: Boolean(chosen) && step === 1,
   });
+
+  // Never park the customer on a closed day: walk forward until the shop is open.
+  const skipped = useRef(0);
+  useEffect(() => {
+    if (!availability.data?.closed || skipped.current > 7) return;
+    skipped.current += 1;
+    const next = new Date(`${date}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    setDate(isoDate(next));
+  }, [availability.data, date]);
 
   const booking = useMutation({
     mutationFn: () =>
@@ -105,22 +116,22 @@ export function Book() {
           <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
             {dates.map((d) => {
               const value = isoDate(d);
-              const weekday = d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Cairo' });
+              const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'Africa/Cairo' }).format(d);
               return (
                 <button
                   key={value}
                   onClick={() => { setDate(value); setSlot(null); }}
-                  className={cn('min-w-[74px] rounded-xl border px-3 py-3 text-center text-sm transition', value === date ? 'border-brass bg-brass/10 text-brass' : 'border-cream/12 text-muted hover:border-cream/30')}
+                  className={cn('min-w-[74px] rounded-xl border px-3 py-3 text-center text-sm transition', value === date ? 'border-brass bg-brass/10 text-brass' : 'border-cream/10 text-muted hover:border-cream/30')}
                 >
                   <span className="block text-xs uppercase tracking-wide">{weekday}</span>
-                  <span className="block font-display text-lg text-cream">{d.getDate()}</span>
+                  <span className="block font-display text-lg text-cream">{new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'Africa/Cairo' }).format(d)}</span>
                 </button>
               );
             })}
           </div>
 
           {availability.isLoading && <Card>Checking the calendar…</Card>}
-          {availability.data?.closed && <Card>Closed that day{availability.data.reason ? ` — ${availability.data.reason}` : ''}. Pick another date.</Card>}
+          {availability.data?.closed && <Card>The shop is closed that day. Pick another date from the strip above.</Card>}
           {availability.data && !availability.data.closed && (
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
               {availability.data.slots.map((s) => (
@@ -130,7 +141,7 @@ export function Book() {
                   onClick={() => setSlot(s)}
                   className={cn(
                     'rounded-lg border py-2 text-sm transition',
-                    slot?.startsAt === s.startsAt ? 'border-brass bg-brass text-ink' : 'border-cream/12 text-cream/80 hover:border-brass/50',
+                    slot?.startsAt === s.startsAt ? 'border-brass bg-brass text-ink' : 'border-cream/10 text-cream/80 hover:border-brass/50',
                     !s.available && 'cursor-not-allowed border-cream/5 text-muted/30 line-through hover:border-cream/5',
                   )}
                 >
@@ -142,7 +153,7 @@ export function Book() {
 
           <div className="mt-8 flex justify-between">
             <Button variant="ghost" onClick={() => setStep(0)}><ArrowLeft size={16} /> Back</Button>
-            <Button disabled={!slot} onClick={() => setStep(2)}>Continue <ArrowRight size={16} /></Button>
+            <Button disabled={!slot} className="disabled:cursor-not-allowed disabled:opacity-40" onClick={() => setStep(2)}>Continue <ArrowRight size={16} /></Button>
           </div>
         </div>
       )}

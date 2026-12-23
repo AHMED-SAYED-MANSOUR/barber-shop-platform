@@ -30,7 +30,7 @@ export function Reveal({ children, delay = 0, className = '' }: { children: Reac
     const tween = gsap.fromTo(
       el.querySelectorAll('.line > span'),
       { yPercent: 110 },
-      { yPercent: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay, scrollTrigger: { trigger: el, start: 'top 88%', once: true } },
+      { yPercent: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay, immediateRender: false, scrollTrigger: { trigger: el, start: 'top 88%', once: true } },
     );
     return () => { tween.scrollTrigger?.kill(); tween.kill(); };
   }, [delay]);

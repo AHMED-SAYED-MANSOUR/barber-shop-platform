@@ -85,7 +85,7 @@ export function Home() {
           <div className="grid gap-4 md:grid-cols-2">
             {offers.data.offers.map((o) => (
               <Card key={o.id} className="relative overflow-hidden">
-                <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-brass/15 blur-2xl" />
+                <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-brass/20 blur-2xl" />
                 <Badge>{o.discountType === 'PERCENT' ? `${Number(o.discountValue)}% off` : `${formatMoney(o.discountValue)} off`}</Badge>
                 <p className="mt-4 font-display text-2xl">{o.titleEn}</p>
                 <p className="mt-2 text-sm text-muted">{o.descriptionEn}</p>
