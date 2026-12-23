@@ -9,7 +9,7 @@ import { Button, Card, SectionTitle } from '../components/ui';
 export function Account() {
   const { user, loading, logout } = useAuth();
   const qc = useQueryClient();
-  const { t, lang, pick, locale } = useLang();
+  const { t, lang, pick, locale, errorText } = useLang();
   const bookings = useQuery({ queryKey: ['bookings'], queryFn: () => api.get<{ bookings: Booking[] }>('/bookings/mine'), enabled: Boolean(user) });
 
   const loyalty = useQuery({
@@ -81,7 +81,7 @@ export function Account() {
             </div>
           </Card>
         ))}
-        {cancel.isError && <p className="text-sm text-red-400">{(cancel.error as Error).message}</p>}
+        {cancel.isError && <p className="text-sm text-red-400">{errorText(cancel.error)}</p>}
       </div>
 
       {past.length > 0 && (
@@ -91,7 +91,7 @@ export function Account() {
             {past.map((b) => (
               <Card key={b.id} className="flex items-center justify-between text-sm">
                 <span>{formatDate(b.startsAt, lang)} · {pick(b.service.nameEn, b.service.nameAr)}</span>
-                <span className="text-muted">{b.status.toLowerCase()} · {b.reference}</span>
+                <span className="text-muted">{t(`status.${b.status}`)} · {b.reference}</span>
               </Card>
             ))}
           </div>

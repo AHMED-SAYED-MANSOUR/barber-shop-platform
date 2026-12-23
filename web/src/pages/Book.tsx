@@ -16,7 +16,7 @@ export function Book() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { t, lang, pick, locale } = useLang();
+  const { t, lang, pick, locale, errorText } = useLang();
 
   const steps = [t('book.step.service'), t('book.step.time'), t('book.step.confirm')];
 
@@ -292,7 +292,7 @@ export function Book() {
             </label>
           </div>
 
-          {booking.isError && <p className="mt-4 text-sm text-red-400">{(booking.error as Error).message}</p>}
+          {booking.isError && <p className="mt-4 text-sm text-red-400">{errorText(booking.error)}</p>}
 
           <div className="mt-8 flex items-center justify-between gap-3">
             <Button variant="ghost" onClick={() => setStep(1)}><ArrowLeft size={16} className="rtl-flip" /> {t('book.back')}</Button>

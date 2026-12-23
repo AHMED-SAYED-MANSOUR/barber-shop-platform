@@ -11,7 +11,7 @@ type Payload = { reviews: Review[]; summary: { count: number; average: number | 
 
 export function Reviews() {
   const { user } = useAuth();
-  const { t, locale } = useLang();
+  const { t, locale, errorText } = useLang();
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['reviews'], queryFn: () => api.get<Payload>('/reviews') });
   const [form, setForm] = useState({ rating: 5, comment: '' });
@@ -60,7 +60,7 @@ export function Reviews() {
               </div>
               <textarea className="field min-h-24" placeholder={t('reviews.placeholder')} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} maxLength={600} />
               <button className="btn btn-primary w-full" disabled={submit.isPending}>{submit.isPending ? t('reviews.sending') : t('reviews.send')}</button>
-              {submit.error ? <p className="text-sm text-red-300">{(submit.error as Error).message}</p> : null}
+              {submit.error ? <p className="text-sm text-red-300">{errorText(submit.error)}</p> : null}
             </form>
           )}
         </div>

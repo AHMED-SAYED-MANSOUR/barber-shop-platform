@@ -20,7 +20,7 @@ type Snapshot = {
 
 export function Queue() {
   const qc = useQueryClient();
-  const { t, lang, locale } = useLang();
+  const { t, lang, locale, errorText } = useLang();
   const { data } = useQuery({ queryKey: ['queue'], queryFn: () => api.get<Snapshot>('/queue'), refetchInterval: 30000 });
   const [form, setForm] = useState({ name: '', phone: '', serviceId: '' });
   const [mine, setMine] = useState<{ ticket: number; estimatedMinutes: number } | null>(null);
@@ -114,7 +114,7 @@ export function Queue() {
               <button className="btn btn-primary w-full" disabled={join.isPending || form.name.trim().length < 2}>
                 <Scissors size={16} /> {join.isPending ? t('queue.joining') : t('queue.join')}
               </button>
-              {join.error ? <p className="text-sm text-red-300">{(join.error as Error).message}</p> : null}
+              {join.error ? <p className="text-sm text-red-300">{errorText(join.error)}</p> : null}
             </form>
           )}
           <p className="mt-4 text-xs text-muted">{t('queue.updated', { time: data ? new Date(data.updatedAt).toLocaleTimeString(locale, { timeZone: 'Africa/Cairo' }) : '—' })}</p>

@@ -105,6 +105,27 @@ const dict: Record<string, Entry> = {
   'book.offerApplied': { en: 'Offer {code} is applied', ar: 'العرض {code} متطبّق' },
   'book.remove': { en: 'remove', ar: 'إزالة' },
   'book.soonest': { en: 'Soonest openings', ar: 'أقرب مواعيد' },
+  'status.PENDING': { en: 'pending', ar: 'قيد التأكيد' },
+  'status.CONFIRMED': { en: 'confirmed', ar: 'مؤكد' },
+  'status.COMPLETED': { en: 'completed', ar: 'تم' },
+  'status.CANCELLED': { en: 'cancelled', ar: 'ملغي' },
+  'status.NO_SHOW': { en: 'no show', ar: 'مجاش' },
+  'err.BOOKING_LIMIT': { en: 'You already hold the maximum number of upcoming bookings. Cancel one from your account or call the shop.', ar: 'عندك أقصى عدد حجوزات جاية مسموح بيه. الغي واحد من حسابك أو كلم المحل.' },
+  'err.SLOT_TAKEN': { en: 'That time was just taken. Pick another slot.', ar: 'الوقت ده اتحجز للتو. اختار ميعاد تاني.' },
+  'err.OUTSIDE_HOURS': { en: 'The shop is not open at that time.', ar: 'المحل مش فاتح في الوقت ده.' },
+  'err.SHOP_CLOSED': { en: 'The shop is closed that day.', ar: 'المحل مقفول في اليوم ده.' },
+  'err.CANCELLATION_WINDOW_PASSED': { en: 'Too late to cancel this one. Call the shop and they will sort it out.', ar: 'فات وقت الإلغاء المجاني. كلم المحل وهما هيتصرفوا.' },
+  'err.OFFER_EXHAUSTED': { en: 'That offer has been fully used.', ar: 'العرض ده اتستخدم بالكامل.' },
+  'err.OFFER_EXPIRED': { en: 'That offer has ended.', ar: 'العرض ده انتهى.' },
+  'err.OFFER_NOT_STARTED': { en: 'That offer has not started yet.', ar: 'العرض ده لسه ما بدأش.' },
+  'err.OFFER_NOT_APPLICABLE': { en: 'That offer does not cover this service.', ar: 'العرض ده مش بينطبق على الخدمة دي.' },
+  'err.DUPLICATE': { en: 'That already exists.', ar: 'ده موجود بالفعل.' },
+  'err.FORBIDDEN': { en: 'You are not allowed to do that.', ar: 'مش مسموح لك تعمل ده.' },
+  'err.UNAUTHORIZED': { en: 'Please sign in again.', ar: 'سجل الدخول تاني من فضلك.' },
+  'err.NOT_FOUND': { en: 'We could not find that.', ar: 'مش لاقيين ده.' },
+  'err.BAD_REQUEST': { en: 'Something in that form is not right.', ar: 'في حاجة في الفورم مش مظبوطة.' },
+  'err.CONFLICT': { en: 'That clashes with something already booked.', ar: 'ده بيتعارض مع حجز موجود.' },
+  'err.INTERNAL': { en: 'Something went wrong on our side. Try again.', ar: 'حصلت مشكلة عندنا. جرب تاني.' },
   'day.today': { en: 'Today', ar: 'النهاردة' },
   'day.tomorrow': { en: 'Tomorrow', ar: 'بكرة' },
   'day.sunday': { en: 'Sunday', ar: 'الأحد' },
@@ -276,6 +297,7 @@ type Ctx = {
   t: (key: string, vars?: Record<string, string | number>) => string;
   pick: <T>(en: T, ar: T) => T;
   locale: string;
+  errorText: (error: unknown) => string;
 };
 
 const LangContext = createContext<Ctx | null>(null);
@@ -325,9 +347,16 @@ export function LangProvider({ children }: { children: ReactNode }) {
       }
       return text;
     };
+    // Server messages come back in English; the common codes have a line in each language.
+    const errorText = (error: unknown) => {
+      const code = (error as { apiError?: { code?: string } } | null)?.apiError?.code;
+      const said = code ? dict[`err.${code}`]?.[lang] : undefined;
+      return said ?? (error as Error | null)?.message ?? '';
+    };
     return {
       lang,
       dir: lang === 'ar' ? 'rtl' : 'ltr',
+      errorText,
       setLang,
       toggle,
       t,
