@@ -1,3 +1,4 @@
+import { toArabicDigits } from './utils';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type Lang = 'en' | 'ar';
@@ -307,7 +308,10 @@ export function LangProvider({ children }: { children: ReactNode }) {
       let text = entry ? entry[lang] : key;
       if (vars) {
         for (const [name, replacement] of Object.entries(vars)) {
-          text = text.replaceAll(`{${name}}`, String(replacement));
+          const raw = String(replacement);
+          // Counts, minutes and prices read as Arabic numerals in Arabic, but codes and names keep their letters.
+          const value = lang === 'ar' && /^\d+(\.\d+)?$/.test(raw) ? toArabicDigits(raw) : raw;
+          text = text.replaceAll(`{${name}}`, value);
         }
       }
       return text;

@@ -1,3 +1,4 @@
+import { digits } from '../lib/utils';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import gsap from 'gsap';
@@ -74,18 +75,18 @@ export function Parallax({ children, speed = 0.18, className = '' }: { children:
   return <div ref={ref} className={className}>{children}</div>;
 }
 
-export function Counter({ to, decimals = 0, suffix = '', prefix = '', className = '' }: { to: number; decimals?: number; suffix?: string; prefix?: string; className?: string }) {
+export function Counter({ to, decimals = 0, suffix = '', prefix = '', className = '', lang = 'en' }: { to: number; decimals?: number; suffix?: string; prefix?: string; className?: string; lang?: 'en' | 'ar' }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const render = (v: number) => { el.textContent = prefix + v.toFixed(decimals) + suffix; };
+    const render = (v: number) => { el.textContent = prefix + digits(v.toFixed(decimals), lang) + suffix; };
     if (reducedMotion()) { render(to); return; }
     const state = { value: 0 };
     const tween = gsap.to(state, { value: to, duration: 1.8, ease: 'power2.out', onUpdate: () => render(state.value), scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
     return () => { tween.scrollTrigger?.kill(); tween.kill(); };
-  }, [to, decimals, prefix, suffix]);
-  return <span ref={ref} className={className}>{prefix + (0).toFixed(decimals) + suffix}</span>;
+  }, [to, decimals, prefix, suffix, lang]);
+  return <span ref={ref} className={className}>{prefix + digits((0).toFixed(decimals), lang) + suffix}</span>;
 }
 
 export function HorizontalScroll({ children, className = '', trackClassName = '' }: { children: ReactNode; className?: string; trackClassName?: string }) {

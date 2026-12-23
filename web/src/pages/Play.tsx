@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { Reveal } from '../components/motion';
 import { useLang } from '../lib/i18n';
+import { digits } from '../lib/utils';
 import { Badge } from '../components/ui';
 
 type Wait = { openNow: boolean; nextSlotLabel: string | null; nextSlotDate: string | null; waitMinutes: number | null; queue: number };
 
 function WaitBanner() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { data } = useQuery({ queryKey: ['wait'], queryFn: () => api.get<Wait>('/wait'), refetchInterval: 60_000 });
   if (!data) return null;
   const label =
@@ -17,7 +18,7 @@ function WaitBanner() {
       ? t('play.closed')
       : data.openNow
         ? t('play.freeNow')
-        : t('play.nextChair', { time: data.nextSlotLabel ?? '', minutes: data.waitMinutes ?? 0 });
+        : t('play.nextChair', { time: digits(data.nextSlotLabel ?? '', lang), minutes: data.waitMinutes ?? 0 });
   return (
     <div className="card mb-8 flex flex-wrap items-center justify-between gap-4 border-brass/30">
       <div>

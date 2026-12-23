@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Offer } from '../lib/api';
-import { formatDate, formatMoney } from '../lib/utils';
+import { formatDate, formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
 import { Badge, Card, SectionTitle } from '../components/ui';
 import { offerPhoto } from '../lib/photos';
@@ -24,7 +24,7 @@ export function Offers() {
             </div>
             <div className="flex flex-1 flex-col p-6">
               <div className="flex items-center justify-between gap-3">
-                <Badge>{o.discountType === 'PERCENT' ? `${Number(o.discountValue)}% ${t('offers.off')}` : `${formatMoney(o.discountValue, 'EGP', lang)} ${t('offers.off')}`}</Badge>
+                <Badge>{o.discountType === 'PERCENT' ? `${formatNumber(Number(o.discountValue), lang)}% ${t('offers.off')}` : `${formatMoney(o.discountValue, 'EGP', lang)} ${t('offers.off')}`}</Badge>
                 <p className="text-xs text-muted">{t('offers.ends')} {formatDate(o.endsAt, lang)}</p>
               </div>
               <p className="mt-4 font-display text-2xl">{pick(o.titleEn, o.titleAr)}</p>

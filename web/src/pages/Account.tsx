@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Booking } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useLang } from '../lib/i18n';
-import { formatMoney } from '../lib/utils';
+import { digits, formatDate, formatMoney, formatTime } from '../lib/utils';
 import { Button, Card, SectionTitle } from '../components/ui';
 
 export function Account() {
@@ -38,14 +38,14 @@ export function Account() {
       <Card className="mb-8 grid grid-cols-3 gap-4 text-center">
         <div><p className="font-display text-2xl">{user.upcomingBookings}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.upcomingStat')}</p></div>
         <div><p className="font-display text-2xl text-brass">{user.loyaltyPoints}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pointsStat')}</p></div>
-        <div><p className="font-display text-2xl">{past.length}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pastStat')}</p></div>
+        <div><p className="font-display text-2xl">{digits(past.length, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pastStat')}</p></div>
       </Card>
 
       <Card className="mb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.18em] text-brass">{t('account.loyalty')}</p>
-            <p className="mt-1 font-display text-3xl">{loyalty.data?.points ?? user.loyaltyPoints} <span className="text-base text-muted">{t('account.pointsWord')}</span></p>
+            <p className="mt-1 font-display text-3xl">{digits(loyalty.data?.points ?? user.loyaltyPoints, lang)} <span className="text-base text-muted">{t('account.pointsWord')}</span></p>
             <p className="text-sm text-muted">{t('account.worth', { value: formatMoney(loyalty.data?.valueEgp ?? '0', 'EGP', lang) })}</p>
           </div>
           <div className="flex gap-6 text-sm">
@@ -59,7 +59,7 @@ export function Account() {
             {loyalty.data!.history.slice(0, 8).map((h) => (
               <div key={h.id} className="flex items-center justify-between text-sm">
                 <span className="text-muted">{new Date(h.createdAt).toLocaleDateString(locale, { timeZone: 'Africa/Cairo' })} · {h.note ?? h.reason.toLowerCase().replace('_', ' ')}</span>
-                <span className={h.points > 0 ? 'text-emerald-300' : 'text-brass'}>{h.points > 0 ? '+' : ''}{h.points}</span>
+                <span className={h.points > 0 ? 'text-emerald-300' : 'text-brass'}>{h.points > 0 ? '+' : ''}{digits(h.points, lang)}</span>
               </div>
             ))}
           </div>
@@ -73,7 +73,7 @@ export function Account() {
           <Card key={b.id} className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-display text-lg">{pick(b.service.nameEn, b.service.nameAr)}</p>
-              <p className="text-sm text-muted">{b.date} · {b.time} · {b.reference}</p>
+              <p className="text-sm text-muted">{formatDate(b.startsAt, lang)} · {formatTime(b.startsAt, lang)} · {b.reference}</p>
             </div>
             <div className="flex items-center gap-4">
               <p className="font-display text-brass">{formatMoney(b.priceTotal, b.currency, lang)}</p>
@@ -90,7 +90,7 @@ export function Account() {
           <div className="grid gap-3">
             {past.map((b) => (
               <Card key={b.id} className="flex items-center justify-between text-sm">
-                <span>{b.date} · {pick(b.service.nameEn, b.service.nameAr)}</span>
+                <span>{formatDate(b.startsAt, lang)} · {pick(b.service.nameEn, b.service.nameAr)}</span>
                 <span className="text-muted">{b.status.toLowerCase()} · {b.reference}</span>
               </Card>
             ))}

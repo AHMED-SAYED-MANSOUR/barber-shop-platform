@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, Scissors, Users } from 'lucide-react';
 import { api } from '../lib/api';
 import { useLang } from '../lib/i18n';
+import { digits } from '../lib/utils';
 import { SectionTitle } from '../components/ui';
 
 type Snapshot = {
@@ -19,7 +20,7 @@ type Snapshot = {
 
 export function Queue() {
   const qc = useQueryClient();
-  const { t, locale } = useLang();
+  const { t, lang, locale } = useLang();
   const { data } = useQuery({ queryKey: ['queue'], queryFn: () => api.get<Snapshot>('/queue'), refetchInterval: 30000 });
   const [form, setForm] = useState({ name: '', phone: '', serviceId: '' });
   const [mine, setMine] = useState<{ ticket: number; estimatedMinutes: number } | null>(null);
@@ -57,12 +58,12 @@ export function Queue() {
         </div>
         <div className="card p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-muted">{t('queue.waiting')}</p>
-          <p className="mt-2 font-display text-3xl">{data?.waitingCount ?? 0}</p>
+          <p className="mt-2 font-display text-3xl">{digits(data?.waitingCount ?? 0, lang)}</p>
           <p className="text-sm text-muted">{t('queue.servedToday', { count: data?.doneToday ?? 0 })}</p>
         </div>
         <div className="card p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-muted">{t('queue.ifYouJoin')}</p>
-          <p className="mt-2 font-display text-3xl">{data?.estimatedForNewArrival ?? 0}<span className="ms-1 text-base text-muted">{t('queue.min')}</span></p>
+          <p className="mt-2 font-display text-3xl">{digits(data?.estimatedForNewArrival ?? 0, lang)}<span className="ms-1 text-base text-muted">{t('queue.min')}</span></p>
           <p className="text-sm text-muted">{t('queue.averageCut', { minutes: data?.averageMinutes ?? 30 })}</p>
         </div>
       </div>
@@ -75,7 +76,7 @@ export function Queue() {
               {data.queue.map((q) => (
                 <li key={q.ticket} className="card flex items-center justify-between gap-4 p-4">
                   <div className="flex items-center gap-4">
-                    <span className="font-display text-2xl text-brass">#{q.ticket}</span>
+                    <span className="font-display text-2xl text-brass">#{digits(q.ticket, lang)}</span>
                     <div>
                       <p className="font-medium">{q.name}</p>
                       <p className="text-xs text-muted">{q.service}</p>
@@ -99,7 +100,7 @@ export function Queue() {
           {mine ? (
             <div className="mt-4 rounded-xl border border-brass/30 bg-brass/5 p-4">
               <p className="text-xs uppercase tracking-[0.18em] text-brass">{t('queue.yourTicket')}</p>
-              <p className="font-display text-4xl">#{mine.ticket}</p>
+              <p className="font-display text-4xl">#{digits(mine.ticket, lang)}</p>
               <p className="text-sm text-muted">{t('queue.ticketWait', { minutes: mine.estimatedMinutes })}</p>
             </div>
           ) : (
@@ -108,7 +109,7 @@ export function Queue() {
               <input className="field" placeholder={t('auth.phoneOptional')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               <select className="field" value={form.serviceId} onChange={(e) => setForm({ ...form, serviceId: e.target.value })}>
                 <option value="">{t('queue.anyService')}</option>
-                {(data?.services ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} · {s.minutes} min</option>)}
+                {(data?.services ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} · {digits(s.minutes, lang)} {t('services.minutes')}</option>)}
               </select>
               <button className="btn btn-primary w-full" disabled={join.isPending || form.name.trim().length < 2}>
                 <Scissors size={16} /> {join.isPending ? t('queue.joining') : t('queue.join')}

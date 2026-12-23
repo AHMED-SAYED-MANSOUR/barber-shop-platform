@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api, type Booking, type Service, type Slot } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useLang } from '../lib/i18n';
-import { cn, formatMoney, formatNumber } from '../lib/utils';
+import { cn, digits, formatDate, formatMoney, formatNumber, formatTime } from '../lib/utils';
 import { Button, Card, Input, SectionTitle } from '../components/ui';
 
 function isoDate(d: Date) {
@@ -101,7 +101,7 @@ export function Book() {
         <Card className="text-center">
           <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-brass text-ink"><Check /></div>
           <p className="font-display text-3xl">{t('book.bookedTitle')}</p>
-          <p className="mt-2 text-muted">{t('book.bookedLine', { reference: created.reference, date: created.date, time: created.time })}</p>
+          <p className="mt-2 text-muted">{t('book.bookedLine', { reference: created.reference, date: formatDate(created.startsAt, lang), time: formatTime(created.startsAt, lang) })}</p>
           <p className="mt-1 text-sm text-muted">{pick(created.service.nameEn, created.service.nameAr)} · {formatMoney(created.priceTotal, created.currency, lang)}</p>
           {Number(created.discountAmount) > 0 ? (
             <p className="mt-1 text-sm text-brass">
@@ -168,7 +168,7 @@ export function Book() {
                     onClick={() => { setDate(o.date); setSlot({ startsAt: o.startsAt, label: o.label, available: true } as Slot); }}
                     className="rounded-full border border-cream/15 px-4 py-2 text-sm hover:border-brass hover:text-brass"
                   >
-                    {o.dayLabel} · {o.label}
+                    {digits(o.dayLabel, lang)} · {digits(o.label, lang)}
                   </button>
                 ))}
               </div>
@@ -176,8 +176,8 @@ export function Book() {
                 <p className="mt-3 text-xs text-muted">
                   {t('book.quietest', {
                     weekday: suggestions.data.quietestWindow.weekday,
-                    from: `${String(suggestions.data.quietestWindow.fromHour).padStart(2, '0')}:00`,
-                    to: `${String(suggestions.data.quietestWindow.toHour).padStart(2, '0')}:00`,
+                    from: digits(`${String(suggestions.data.quietestWindow.fromHour).padStart(2, '0')}:00`, lang),
+                    to: digits(`${String(suggestions.data.quietestWindow.toHour).padStart(2, '0')}:00`, lang),
                     count: suggestions.data.basedOn.bookingsConsidered,
                   })}
                 </p>
@@ -218,7 +218,7 @@ export function Book() {
                       !s.available && 'cursor-not-allowed border-cream/5 text-muted/30 line-through hover:border-cream/5',
                     )}
                   >
-                    {s.label}
+                    {digits(s.label, lang)}
                   </button>
                 ))}
               </div>
@@ -235,7 +235,7 @@ export function Book() {
       {step === 2 && chosen && slot && (
         <Card>
           <p className="font-display text-2xl">{pick(chosen.nameEn, chosen.nameAr)}</p>
-          <p className="mt-1 text-muted">{date} · {slot.label} · {formatNumber(chosen.durationMinutes, lang)} {t('services.minutes')}</p>
+          <p className="mt-1 text-muted">{formatDate(date, lang)} · {digits(slot.label, lang)} · {formatNumber(chosen.durationMinutes, lang)} {t('services.minutes')}</p>
           {offerCode && quote.data?.offer ? (
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brass/40 bg-brass/10 px-4 py-3">
               <span className="text-sm text-brass">{t('book.offerApplied', { code: quote.data.offer.code })}</span>

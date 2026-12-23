@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, MapPin, Scissors, Star } from 'lucide-react';
 import { api, type GalleryItem, type Offer, type Service } from '../lib/api';
-import { formatMoney } from '../lib/utils';
+import { formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
 import { photo } from '../lib/photos';
 import { Photo } from '../components/Photo';
@@ -44,9 +44,9 @@ export function Home() {
           </Reveal>
 
           <dl className="mt-14 grid max-w-2xl grid-cols-2 gap-6 border-t border-cream/10 pt-8 text-sm md:grid-cols-4">
-            <div><Clock size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl"><Counter to={6} /></dt><dd className="text-muted">{t('home.days')}</dd></div>
-            <div><Scissors size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl"><Counter to={4} /></dt><dd className="text-muted">{t('home.barbers')}</dd></div>
-            <div><Star size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl"><Counter to={4.8} decimals={1} /></dt><dd className="text-muted">{t('home.rating')}</dd></div>
+            <div><Clock size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl"><Counter to={6} lang={lang} /></dt><dd className="text-muted">{t('home.days')}</dd></div>
+            <div><Scissors size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl"><Counter to={4} lang={lang} /></dt><dd className="text-muted">{t('home.barbers')}</dd></div>
+            <div><Star size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl"><Counter to={4.8} decimals={1} lang={lang} /></dt><dd className="text-muted">{t('home.rating')}</dd></div>
             <div><MapPin size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl">{pick('Nasr City', 'مدينة نصر')}</dt><dd className="text-muted">{t('home.city')}</dd></div>
           </dl>
         </div>
@@ -70,7 +70,7 @@ export function Home() {
               <div>
                 <p className="font-display text-xl">{pick(s.nameEn, s.nameAr)}</p>
                 <p className="mt-1 text-sm text-muted">{pick(s.descriptionEn, s.descriptionAr)}</p>
-                <p className="mt-3 text-xs uppercase tracking-[0.18em] text-muted">{s.durationMinutes} {t('services.minutes')} · {s.category.toLowerCase()}</p>
+                <p className="mt-3 text-xs uppercase tracking-[0.18em] text-muted">{formatNumber(s.durationMinutes, lang)} {t('services.minutes')} · {s.category.toLowerCase()}</p>
               </div>
               <p className="whitespace-nowrap font-display text-xl text-brass">{formatMoney(s.price, 'EGP', lang)}</p>
             </Card>
@@ -87,7 +87,7 @@ export function Home() {
             {offers.data.offers.map((o) => (
               <Card key={o.id} className="relative overflow-hidden">
                 <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-brass/20 blur-2xl" />
-                <Badge>{o.discountType === 'PERCENT' ? `${Number(o.discountValue)}% ${t('offers.off')}` : `${formatMoney(o.discountValue, 'EGP', lang)} ${t('offers.off')}`}</Badge>
+                <Badge>{o.discountType === 'PERCENT' ? `${formatNumber(Number(o.discountValue), lang)}% ${t('offers.off')}` : `${formatMoney(o.discountValue, 'EGP', lang)} ${t('offers.off')}`}</Badge>
                 <p className="mt-4 font-display text-2xl">{pick(o.titleEn, o.titleAr)}</p>
                 <p className="mt-2 text-sm text-muted">{pick(o.descriptionEn, o.descriptionAr)}</p>
                 <p className="mt-4 text-xs uppercase tracking-[0.2em] text-brass">{t('offers.code')} {o.code}</p>
