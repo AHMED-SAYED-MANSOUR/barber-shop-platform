@@ -1,5 +1,6 @@
-import { NavLink, Navigate, Outlet } from 'react-router-dom';
+import { NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { BarChart3, Bell, CalendarDays, Clock, CreditCard, Images, Scissors, Star, Tag, Users } from 'lucide-react';
+import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 
@@ -19,7 +20,8 @@ const nav = [
 ];
 
 export function AdminLayout() {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
+  const navigate = useNavigate();
   if (loading) return <div className="px-6 pt-32 text-muted">Loading…</div>;
   if (!user) return <Navigate to="/login?next=/admin" replace />;
   if (user.role === 'CUSTOMER') {
@@ -41,7 +43,20 @@ export function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <p className="mt-6 hidden px-2 text-xs text-muted md:block">Signed in as {user.name} · {user.role.toLowerCase()}</p>
+        <div className="mt-6 hidden px-2 md:block">
+          <p className="text-xs text-muted">Signed in as {user.name} · {user.role.toLowerCase()}</p>
+          <button
+            className="mt-2 text-xs text-brass underline underline-offset-4"
+            onClick={async () => {
+              // Ends every admin session on every device, not just this browser.
+              await api.post('/auth/logout-all').catch(() => undefined);
+              await logout();
+              navigate('/login?next=/admin');
+            }}
+          >
+            Sign out everywhere
+          </button>
+        </div>
       </aside>
       <div className="min-w-0 flex-1"><Outlet /></div>
     </div>

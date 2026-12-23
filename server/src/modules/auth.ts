@@ -28,6 +28,16 @@ const loginSchema = z.object({
 
 const REFRESH_COOKIE = 'barber_refresh';
 
+/**
+ * A shop admin session is short lived on purpose: the demo login gets passed
+ * around, and a desk browser left open should not stay an admin for a month.
+ * Customers keep the long session so they are not signed out between visits.
+ */
+function sessionTtlMs(role: 'CUSTOMER' | 'STAFF' | 'ADMIN') {
+  const hours = role === 'CUSTOMER' ? null : config.ADMIN_SESSION_HOURS;
+  return hours ? hours * 3_600_000 : config.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
+}
+
 function refreshCookieOptions(expires: Date) {
   return {
     httpOnly: true,
@@ -40,7 +50,7 @@ function refreshCookieOptions(expires: Date) {
 
 async function issueSession(user: { id: string; email: string; role: 'CUSTOMER' | 'STAFF' | 'ADMIN'; name: string }, familyId: string, req: { get: (k: string) => string | undefined; ip?: string }) {
   const { token, tokenHash } = newRefreshToken();
-  const expiresAt = new Date(Date.now() + config.REFRESH_TOKEN_TTL_DAYS * 86_400_000);
+  const expiresAt = new Date(Date.now() + sessionTtlMs(user.role));
   await prisma.refreshToken.create({
     data: { userId: user.id, tokenHash, familyId, expiresAt, userAgent: req.get('user-agent') ?? null, ip: req.ip ?? null },
   });
@@ -116,7 +126,7 @@ authRouter.post(
 
     const user = stored.user;
     const { token, tokenHash } = newRefreshToken();
-    const expiresAt = new Date(Date.now() + config.REFRESH_TOKEN_TTL_DAYS * 86_400_000);
+    const expiresAt = new Date(Date.now() + sessionTtlMs(user.role));
     const created = await prisma.$transaction(async (tx) => {
       const next = await tx.refreshToken.create({
         data: { userId: user.id, tokenHash, familyId: stored.familyId, expiresAt, userAgent: req.get('user-agent') ?? null, ip: req.ip ?? null },
@@ -141,6 +151,19 @@ authRouter.post(
       await prisma.refreshToken.updateMany({ where: { tokenHash: hashToken(presented), revokedAt: null }, data: { revokedAt: new Date() } });
     }
     res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' }).status(204).send();
+  }),
+);
+
+authRouter.post(
+  '/logout-all',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const revoked = await prisma.refreshToken.updateMany({
+      where: { userId: req.user!.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    await audit({ action: 'auth.logout_all', entity: 'User', entityId: req.user!.id, after: { revoked: revoked.count }, req });
+    res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' }).json({ revoked: revoked.count });
   }),
 );
 

@@ -9,6 +9,7 @@ const schema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET must be at least 16 chars'),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  ADMIN_SESSION_HOURS: z.coerce.number().int().positive().default(12),
   APP_ORIGIN: z.string().default('http://localhost:5173'),
   SHOP_TZ: z.string().default('Africa/Cairo'),
   RESEND_API_KEY: z.string().optional(),
