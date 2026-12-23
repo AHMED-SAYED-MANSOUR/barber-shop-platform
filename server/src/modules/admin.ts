@@ -202,6 +202,7 @@ const serviceSchema = z.object({
   durationMinutes: z.coerce.number().int().min(5).max(480),
   price: z.coerce.number().min(0).max(100000),
   category: z.enum(['HAIR', 'BEARD', 'SHAVE', 'COLOR', 'KIDS', 'PACKAGE']).default('HAIR'),
+  imageUrl: z.string().trim().max(500).nullable().optional(),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
 });
@@ -221,6 +222,7 @@ adminRouter.get(
         durationMinutes: s.durationMinutes,
         price: s.price.toFixed(2),
         category: s.category,
+        imageUrl: s.imageUrl,
         isActive: s.isActive,
         sortOrder: s.sortOrder,
       })),

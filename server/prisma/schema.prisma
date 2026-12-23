@@ -396,3 +396,16 @@ model ShopSettings {
 
   @@map("shop_settings")
 }
+
+/// Photos the shop uploads through the admin dashboard. The bytes live in the
+/// database so they survive a redeploy on hosts without a persistent disk.
+model MediaAsset {
+  id        String   @id @default(uuid()) @db.Uuid
+  filename  String
+  mimeType  String
+  byteSize  Int
+  data      Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("media_assets")
+}

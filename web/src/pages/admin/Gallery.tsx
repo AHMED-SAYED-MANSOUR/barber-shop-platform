@@ -3,13 +3,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { resolvePhoto } from '../../lib/photos';
 import { Photo } from '../../components/Photo';
+import { ImageField } from '../../components/ImageField';
 
 type Item = { id: string; title: string; titleAr: string | null; imageUrl: string; styleTag: string | null; barberName: string | null; sortOrder: number; isPublished: boolean };
 
 export function AdminGallery() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['admin-gallery'], queryFn: () => api.get<{ items: Item[] }>('/admin/gallery') });
-  const [draft, setDraft] = useState({ title: '', imageUrl: '', styleTag: '', barberName: '' });
+  const empty = { title: '', titleAr: '', imageUrl: '', styleTag: '', barberName: '' };
+  const [draft, setDraft] = useState(empty);
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['admin-gallery'] });
@@ -18,7 +20,7 @@ export function AdminGallery() {
 
   const create = useMutation({
     mutationFn: (body: Record<string, unknown>) => api.post('/admin/gallery', body),
-    onSuccess: () => { invalidate(); setDraft({ title: '', imageUrl: '', styleTag: '', barberName: '' }); },
+    onSuccess: () => { invalidate(); setDraft(empty); },
   });
   const patch = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) => api.patch('/admin/gallery/' + id, body),
@@ -52,13 +54,19 @@ export function AdminGallery() {
       <div className="card mt-6">
         <p className="mb-3 font-display text-xl">Add a photo</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input className="field" placeholder="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-          <input className="field" placeholder="Image URL" value={draft.imageUrl} onChange={(e) => setDraft({ ...draft, imageUrl: e.target.value })} />
-          <input className="field" placeholder="Style tag" value={draft.styleTag} onChange={(e) => setDraft({ ...draft, styleTag: e.target.value })} />
-          <input className="field" placeholder="Barber" value={draft.barberName} onChange={(e) => setDraft({ ...draft, barberName: e.target.value })} />
+          <input className="field" placeholder="Title (English)" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+          <input className="field" placeholder="العنوان بالعربي" value={draft.titleAr} onChange={(e) => setDraft({ ...draft, titleAr: e.target.value })} />
+          <input className="field" placeholder="Style tag (optional)" value={draft.styleTag} onChange={(e) => setDraft({ ...draft, styleTag: e.target.value })} />
+          <input className="field" placeholder="Barber (optional)" value={draft.barberName} onChange={(e) => setDraft({ ...draft, barberName: e.target.value })} />
+          <ImageField
+            value={draft.imageUrl}
+            onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
+            label="The photo"
+            hint="Upload the picture you want customers to see in the gallery. It is stored with the shop's data and served from the shop's own domain."
+          />
         </div>
         {create.isError && <p className="mt-3 text-sm text-red-400">{(create.error as Error).message}</p>}
-        <button className="btn btn-primary mt-4" disabled={create.isPending || !draft.title || !draft.imageUrl} onClick={() => create.mutate({ ...draft, styleTag: draft.styleTag || null, barberName: draft.barberName || null, sortOrder: (data?.items.length ?? 0) + 1, isPublished: true })}>
+        <button className="btn btn-primary mt-4" disabled={create.isPending || !draft.title || !draft.imageUrl} onClick={() => create.mutate({ ...draft, titleAr: draft.titleAr || null, styleTag: draft.styleTag || null, barberName: draft.barberName || null, sortOrder: (data?.items.length ?? 0) + 1, isPublished: true })}>
           {create.isPending ? 'Saving…' : 'Add to gallery'}
         </button>
       </div>

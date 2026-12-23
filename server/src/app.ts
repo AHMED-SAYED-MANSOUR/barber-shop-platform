@@ -17,14 +17,17 @@ import { loyaltyRouter } from './modules/loyalty.js';
 import { suggestionsRouter } from './modules/suggestions.js';
 import { waitRouter } from './modules/wait.js';
 import { optionalAuth } from './middleware/auth.js';
+import { mediaRouter } from './modules/media.js';
 
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: config.APP_ORIGIN, credentials: true }));
-  app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
+  // Uploaded photos arrive as a base64 data URL, so this route reads its own larger body.
+  app.use('/api/media', express.json({ limit: '6mb' }), mediaRouter);
+  app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString() }));
   app.use('/api/auth', authRouter);

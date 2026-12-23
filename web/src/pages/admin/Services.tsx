@@ -2,19 +2,24 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { formatMoney } from '../../lib/utils';
+import { ImageField } from '../../components/ImageField';
+import { Photo } from '../../components/Photo';
+import { servicePhoto } from '../../lib/photos';
 
-type Service = { id: string; slug: string; nameEn: string; nameAr: string; durationMinutes: number; price: string; category: string; isActive: boolean };
+type Service = { id: string; slug: string; nameEn: string; nameAr: string; descriptionEn: string | null; descriptionAr: string | null; durationMinutes: number; price: string; category: string; imageUrl: string | null; isActive: boolean };
 
 export function AdminServices() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['admin-services'], queryFn: () => api.get<{ services: Service[] }>('/admin/services') });
-  const [draft, setDraft] = useState({ nameEn: '', nameAr: '', slug: '', price: '', durationMinutes: '30', category: 'HAIR' });
+  const empty = { nameEn: '', nameAr: '', descriptionEn: '', descriptionAr: '', slug: '', price: '', durationMinutes: '30', category: 'HAIR', imageUrl: '' };
+  const [draft, setDraft] = useState(empty);
 
   const save = useMutation({
     mutationFn: (payload: Record<string, unknown>) => api.post('/admin/services', payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-services'] });
-      setDraft({ nameEn: '', nameAr: '', slug: '', price: '', durationMinutes: '30', category: 'HAIR' });
+      qc.invalidateQueries({ queryKey: ['services'] });
+      setDraft(empty);
     },
   });
 
@@ -39,7 +44,12 @@ export function AdminServices() {
           <tbody>
             {data?.services.map((s) => (
               <tr key={s.id} className="border-b border-cream/5">
-                <td className="py-3"><p>{s.nameEn}</p><p className="text-xs text-muted" dir="rtl">{s.nameAr} · {s.category.toLowerCase()}</p></td>
+                <td className="py-3">
+                  <div className="flex items-center gap-3">
+                    {(() => { const src = servicePhoto(s.imageUrl, s.slug, 'small'); return src ? <Photo src={src} alt={s.nameEn} className="h-10 w-10 rounded-lg object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-coal text-[10px] text-brass/70">F&amp;B</span>; })()}
+                    <div><p>{s.nameEn}</p><p className="text-xs text-muted" dir="rtl">{s.nameAr} · {s.category.toLowerCase()}</p></div>
+                  </div>
+                </td>
                 <td>{s.durationMinutes} min</td>
                 <td>{formatMoney(s.price)}</td>
                 <td>{s.isActive ? 'Yes' : 'Hidden'}</td>
@@ -64,9 +74,17 @@ export function AdminServices() {
           <select className="field" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
             {['HAIR', 'BEARD', 'SHAVE', 'COLOR', 'KIDS', 'PACKAGE'].map((c) => <option key={c} value={c}>{c.toLowerCase()}</option>)}
           </select>
+          <input className="field" placeholder="Description (English)" value={draft.descriptionEn} onChange={(e) => setDraft({ ...draft, descriptionEn: e.target.value })} />
+          <input className="field" placeholder="الوصف بالعربي" value={draft.descriptionAr} onChange={(e) => setDraft({ ...draft, descriptionAr: e.target.value })} />
+          <ImageField
+            value={draft.imageUrl}
+            onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
+            label="Photo for this service"
+            hint="Pick a photo that shows this service. Leave it empty and the site shows the shop mark instead of borrowing another service's photo."
+          />
         </div>
         {save.isError && <p className="mt-3 text-sm text-red-400">{(save.error as Error).message}</p>}
-        <button className="btn btn-primary mt-4" disabled={save.isPending} onClick={() => save.mutate({ ...draft, price: Number(draft.price), durationMinutes: Number(draft.durationMinutes), sortOrder: (data?.services.length ?? 0) + 1 })}>
+        <button className="btn btn-primary mt-4" disabled={save.isPending} onClick={() => save.mutate({ ...draft, descriptionEn: draft.descriptionEn || null, descriptionAr: draft.descriptionAr || null, imageUrl: draft.imageUrl || null, price: Number(draft.price), durationMinutes: Number(draft.durationMinutes), sortOrder: (data?.services.length ?? 0) + 1 })}>
           {save.isPending ? 'Saving…' : 'Add service'}
         </button>
       </div>

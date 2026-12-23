@@ -24,7 +24,7 @@ export function Gallery() {
             </div>
             <figcaption className="bg-coal p-4">
               <p className="font-display text-lg">{pick(g.title, g.titleAr ?? g.title)}</p>
-              <p className="text-xs text-muted">{g.barberName} · {g.styleTag}</p>
+              <p className="text-xs text-muted">{[g.barberName, g.styleTag].filter(Boolean).join(' · ')}</p>
             </figcaption>
           </figure>
         ))}

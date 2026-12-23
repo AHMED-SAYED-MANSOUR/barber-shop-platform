@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, MapPin, Scissors, Star } from 'lucide-react';
 import { api, type GalleryItem, type Offer, type Service } from '../lib/api';
-import { formatMoney, formatNumber } from '../lib/utils';
+import { digits, formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
-import { photo } from '../lib/photos';
+import { photo, resolvePhoto } from '../lib/photos';
 import { Photo } from '../components/Photo';
 import { Counter, HorizontalScroll, Magnetic, MaskIn, Parallax, Reveal, Stagger } from '../components/motion';
 import { Badge, Card, SectionTitle } from '../components/ui';
@@ -104,10 +104,10 @@ export function Home() {
         <HorizontalScroll className="overflow-hidden" trackClassName="flex gap-6 px-5 will-change-transform">
           {(gallery.data?.items ?? []).map((g, i) => (
             <figure key={g.id} className="group relative h-[62vh] w-[78vw] shrink-0 overflow-hidden rounded-3xl border border-cream/10 bg-coal sm:w-[46vw] lg:w-[32vw]">
-              <MaskIn className="h-full w-full"><Photo src={photo(g.styleTag)} alt={pick(g.title, g.titleAr ?? g.title)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-[1.04] group-hover:opacity-100" /></MaskIn>
+              <MaskIn className="h-full w-full"><Photo src={resolvePhoto(g.imageUrl, g.styleTag)} alt={pick(g.title, g.titleAr ?? g.title)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-[1.04] group-hover:opacity-100" /></MaskIn>
               <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" />
               <figcaption className="absolute inset-x-0 bottom-0 p-6">
-                <p className="text-xs uppercase tracking-[0.24em] text-brass">{String(i + 1).padStart(2, '0')} / {g.styleTag}</p>
+                <p className="text-xs uppercase tracking-[0.24em] text-brass">{digits(String(i + 1).padStart(2, '0'), lang)} / {g.styleTag ?? ''}</p>
                 <p className="mt-2 font-display text-3xl">{pick(g.title, g.titleAr ?? g.title)}</p>
                 <p className="text-sm text-muted">{g.barberName}</p>
               </figcaption>
