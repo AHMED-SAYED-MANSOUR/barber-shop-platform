@@ -21,7 +21,7 @@ waitRouter.get(
       const free = day.slots.find((s) => s.available);
       if (!free) continue;
 
-      const start = DateTime.fromISO(free.startsAt);
+      const start = DateTime.fromISO(free.startsAt).setZone(SHOP_TZ);
       const waitMinutes = Math.max(0, Math.round(start.diff(now).as('minutes')));
       const queue = await prisma.booking.count({
         where: { status: { in: ['PENDING', 'CONFIRMED'] }, startsAt: { gte: now.toUTC().toJSDate(), lt: start.toJSDate() } },
