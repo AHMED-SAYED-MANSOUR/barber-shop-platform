@@ -43,10 +43,15 @@ describe('admin endpoints', () => {
       .send({ serviceSlug: 'signature-cut', startsAt: at(openDate(2), 11, 0) });
     expect(created.status).toBe(201);
 
-    const res = await request(app).get('/api/admin/overview?range=30d').set('Authorization', `Bearer ${adminToken}`);
+    const res = await request(app).get('/api/admin/overview?days=30').set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
-    expect(res.body.overview.bookings.total).toBe(1);
-    expect(Number(res.body.overview.revenue.total)).toBe(250);
+    expect(res.body.totals.bookings).toBe(1);
+    // Takings count visits whose time has already come, so a booking later this week
+    // is in the calendar and the upcoming count but not yet in revenue.
+    expect(res.body.totals.upcoming).toBe(1);
+    expect(res.body.totals.delivered).toBe(0);
+    expect(Number(res.body.totals.revenue)).toBe(0);
+    expect(res.body.byStatus).toEqual([{ status: 'CONFIRMED', count: 1 }]);
     const queued = await prisma.notification.count({ where: { status: 'QUEUED' } });
     expect(queued).toBe(1);
   });
