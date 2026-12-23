@@ -47,11 +47,11 @@ export const api = {
 };
 
 export type Service = {
-  id: string; slug: string; nameEn: string; nameAr: string; descriptionEn: string | null;
+  id: string; slug: string; nameEn: string; nameAr: string; descriptionEn: string | null; descriptionAr: string | null;
   durationMinutes: number; price: string; category: string; imageUrl: string | null;
 };
 export type Offer = {
-  id: string; code: string; titleEn: string; titleAr: string; descriptionEn: string | null;
+  id: string; code: string; titleEn: string; titleAr: string; descriptionEn: string | null; descriptionAr: string | null;
   discountType: 'PERCENT' | 'FIXED'; discountValue: string; endsAt: string; maxRedemptions: number | null;
   redemptionCount: number; appliesToAllServices: boolean; serviceSlugs: string[];
 };

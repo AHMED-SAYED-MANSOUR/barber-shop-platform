@@ -4,10 +4,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api, type Booking, type Service, type Slot } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useLang } from '../lib/i18n';
 import { cn, formatMoney } from '../lib/utils';
 import { Button, Card, Input, SectionTitle } from '../components/ui';
-
-const steps = ['Service', 'Date & time', 'Confirm'];
 
 function isoDate(d: Date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -17,6 +16,9 @@ export function Book() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t, lang, pick, locale } = useLang();
+
+  const steps = [t('book.step.service'), t('book.step.time'), t('book.step.confirm')];
 
   const initialStep = params.get('step') === '1' ? 1 : 0;
   const [step, setStep] = useState(initialStep);
@@ -98,17 +100,17 @@ export function Book() {
       <section className="mx-auto max-w-2xl px-5 pb-24 pt-32">
         <Card className="text-center">
           <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-brass text-ink"><Check /></div>
-          <p className="font-display text-3xl">You are in the book.</p>
-          <p className="mt-2 text-muted">Booking {created.reference} · {created.date} at {created.time}</p>
-          <p className="mt-1 text-sm text-muted">{created.service.nameEn} · {formatMoney(created.priceTotal, created.currency)}</p>
+          <p className="font-display text-3xl">{t('book.bookedTitle')}</p>
+          <p className="mt-2 text-muted">{t('book.bookedLine', { reference: created.reference, date: created.date, time: created.time })}</p>
+          <p className="mt-1 text-sm text-muted">{pick(created.service.nameEn, created.service.nameAr)} · {formatMoney(created.priceTotal, created.currency, lang)}</p>
           {Number(created.discountAmount) > 0 ? (
             <p className="mt-1 text-sm text-brass">
-              {formatMoney(created.priceOriginal, created.currency)} minus {formatMoney(created.discountAmount, created.currency)} in offers and points
+              {t('book.saved', { total: formatMoney(created.priceOriginal, created.currency, lang), discount: formatMoney(created.discountAmount, created.currency, lang) })}
             </p>
           ) : null}
           <div className="mt-8 flex justify-center gap-3">
-            <Button onClick={() => navigate('/account')}>My bookings</Button>
-            <Button variant="ghost" onClick={() => { setCreated(null); setStep(0); setSlot(null); }}>Book another</Button>
+            <Button onClick={() => navigate('/account')}>{t('book.myBookings')}</Button>
+            <Button variant="ghost" onClick={() => { setCreated(null); setStep(0); setSlot(null); }}>{t('book.bookAnother')}</Button>
           </div>
         </Card>
       </section>
@@ -117,11 +119,11 @@ export function Book() {
 
   return (
     <section className="mx-auto max-w-3xl px-5 pb-24 pt-32">
-      <SectionTitle kicker="Booking" title="Pick a chair, pick a time" lead="The slot is held the moment you confirm. Cancel free up to 12 hours before." />
+      <SectionTitle kicker={t('book.kicker')} title={t('book.title')} lead={t('book.lead')} />
       {offerCode ? (
         <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-brass/40 bg-brass/10 px-4 py-2 text-sm">
-          <span className="text-brass">Offer {offerCode} is applied</span>
-          <button type="button" className="text-xs text-muted underline underline-offset-4" onClick={() => setOfferCode('')}>remove</button>
+          <span className="text-brass">{t('book.offerApplied', { code: offerCode })}</span>
+          <button type="button" className="text-xs text-muted underline underline-offset-4" onClick={() => setOfferCode('')}>{t('book.remove')}</button>
         </div>
       ) : null}
 
@@ -140,16 +142,16 @@ export function Book() {
             <button
               key={s.id}
               onClick={() => { setService(s); setStep(1); }}
-              className={cn('card flex items-center justify-between text-left transition hover:border-brass/60', chosen?.id === s.id && 'border-brass')}
+              className={cn('card flex items-center justify-between gap-4 text-start transition hover:border-brass/60', chosen?.id === s.id && 'border-brass')}
             >
               <span>
-                <span className="block font-display text-xl">{s.nameEn}</span>
-                <span className="text-sm text-muted">{s.durationMinutes} min · {s.descriptionEn}</span>
+                <span className="block font-display text-xl">{pick(s.nameEn, s.nameAr)}</span>
+                <span className="text-sm text-muted">{s.durationMinutes} {t('services.minutes')} · {pick(s.descriptionEn, s.descriptionAr)}</span>
               </span>
-              <span className="font-display text-lg text-brass">{formatMoney(s.price)}</span>
+              <span className="whitespace-nowrap font-display text-lg text-brass">{formatMoney(s.price, 'EGP', lang)}</span>
             </button>
           ))}
-          {services.isError && <Card>Could not load services. Is the API running?</Card>}
+          {services.isError && <Card>{t('home.menuError')}</Card>}
         </div>
       )}
 
@@ -157,7 +159,7 @@ export function Book() {
         <>
           {suggestions.data && suggestions.data.nextOpenings.length > 0 && (
             <div className="mb-6 rounded-2xl border border-brass/25 bg-brass/5 p-4">
-              <p className="text-xs uppercase tracking-[0.18em] text-brass">Soonest openings</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-brass">{t('book.soonest')}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {suggestions.data.nextOpenings.map((o) => (
                   <button
@@ -172,91 +174,96 @@ export function Book() {
               </div>
               {suggestions.data.quietestWindow ? (
                 <p className="mt-3 text-xs text-muted">
-                  Quietest stretch in the next two weeks: {suggestions.data.quietestWindow.weekday} between {String(suggestions.data.quietestWindow.fromHour).padStart(2, '0')}:00 and {String(suggestions.data.quietestWindow.toHour).padStart(2, '0')}:00, measured from {suggestions.data.basedOn.bookingsConsidered} bookings on the books.
+                  {t('book.quietest', {
+                    weekday: suggestions.data.quietestWindow.weekday,
+                    from: `${String(suggestions.data.quietestWindow.fromHour).padStart(2, '0')}:00`,
+                    to: `${String(suggestions.data.quietestWindow.toHour).padStart(2, '0')}:00`,
+                    count: suggestions.data.basedOn.bookingsConsidered,
+                  })}
                 </p>
               ) : null}
             </div>
           )}
-        <div>
-          <p className="mb-4 text-sm text-muted">{chosen.nameEn} · {chosen.durationMinutes} min</p>
-          <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
-            {dates.map((d) => {
-              const value = isoDate(d);
-              const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'Africa/Cairo' }).format(d);
-              return (
-                <button
-                  key={value}
-                  onClick={() => { setDate(value); setSlot(null); }}
-                  className={cn('min-w-[74px] rounded-xl border px-3 py-3 text-center text-sm transition', value === date ? 'border-brass bg-brass/10 text-brass' : 'border-cream/10 text-muted hover:border-cream/30')}
-                >
-                  <span className="block text-xs uppercase tracking-wide">{weekday}</span>
-                  <span className="block font-display text-lg text-cream">{new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'Africa/Cairo' }).format(d)}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {availability.isLoading && <Card>Checking the calendar…</Card>}
-          {availability.data?.closed && <Card>The shop is closed that day. Pick another date from the strip above.</Card>}
-          {availability.data && !availability.data.closed && (
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-              {availability.data.slots.map((s) => (
-                <button
-                  key={s.startsAt}
-                  disabled={!s.available}
-                  onClick={() => setSlot(s)}
-                  className={cn(
-                    'rounded-lg border py-2 text-sm transition',
-                    slot?.startsAt === s.startsAt ? 'border-brass bg-brass text-ink' : 'border-cream/10 text-cream/80 hover:border-brass/50',
-                    !s.available && 'cursor-not-allowed border-cream/5 text-muted/30 line-through hover:border-cream/5',
-                  )}
-                >
-                  {s.label}
-                </button>
-              ))}
+          <div>
+            <p className="mb-4 text-sm text-muted">{pick(chosen.nameEn, chosen.nameAr)} · {chosen.durationMinutes} {t('services.minutes')}</p>
+            <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
+              {dates.map((d) => {
+                const value = isoDate(d);
+                const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'Africa/Cairo' }).format(d);
+                return (
+                  <button
+                    key={value}
+                    onClick={() => { setDate(value); setSlot(null); }}
+                    className={cn('min-w-[74px] rounded-xl border px-3 py-3 text-center text-sm transition', value === date ? 'border-brass bg-brass/10 text-brass' : 'border-cream/10 text-muted hover:border-cream/30')}
+                  >
+                    <span className="block text-xs uppercase tracking-wide">{weekday}</span>
+                    <span className="block font-display text-lg text-cream">{new Intl.DateTimeFormat(locale, { day: 'numeric', timeZone: 'Africa/Cairo' }).format(d)}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
 
-          <div className="mt-8 flex justify-between">
-            <Button variant="ghost" onClick={() => setStep(0)}><ArrowLeft size={16} /> Back</Button>
-            <Button disabled={!slot} className="disabled:cursor-not-allowed disabled:opacity-40" onClick={() => setStep(2)}>Continue <ArrowRight size={16} /></Button>
+            {availability.isLoading && <Card>{t('book.checking')}</Card>}
+            {availability.data?.closed && <Card>{t('book.closed')}</Card>}
+            {availability.data && !availability.data.closed && (
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                {availability.data.slots.map((s) => (
+                  <button
+                    key={s.startsAt}
+                    disabled={!s.available}
+                    onClick={() => setSlot(s)}
+                    className={cn(
+                      'rounded-lg border py-2 text-sm transition',
+                      slot?.startsAt === s.startsAt ? 'border-brass bg-brass text-ink' : 'border-cream/10 text-cream/80 hover:border-brass/50',
+                      !s.available && 'cursor-not-allowed border-cream/5 text-muted/30 line-through hover:border-cream/5',
+                    )}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-8 flex justify-between">
+              <Button variant="ghost" onClick={() => setStep(0)}><ArrowLeft size={16} className="rtl-flip" /> {t('book.back')}</Button>
+              <Button disabled={!slot} className="disabled:cursor-not-allowed disabled:opacity-40" onClick={() => setStep(2)}>{t('book.continue')} <ArrowRight size={16} className="rtl-flip" /></Button>
+            </div>
           </div>
-        </div>
         </>
       )}
 
       {step === 2 && chosen && slot && (
         <Card>
-          <p className="font-display text-2xl">{chosen.nameEn}</p>
-          <p className="mt-1 text-muted">{date} at {slot.label} · {chosen.durationMinutes} min</p>
+          <p className="font-display text-2xl">{pick(chosen.nameEn, chosen.nameAr)}</p>
+          <p className="mt-1 text-muted">{date} · {slot.label} · {chosen.durationMinutes} {t('services.minutes')}</p>
           {offerCode && quote.data?.offer ? (
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brass/40 bg-brass/10 px-4 py-3">
-              <span className="text-sm text-brass">Offer {quote.data.offer.code} applied</span>
+              <span className="text-sm text-brass">{t('book.offerApplied', { code: quote.data.offer.code })}</span>
               <span className="text-sm text-muted">{quote.data.offer.title}</span>
-              <button type="button" className="ml-auto text-xs text-muted underline underline-offset-4" onClick={() => setOfferCode('')}>Remove</button>
+              <button type="button" className="ms-auto text-xs text-muted underline underline-offset-4" onClick={() => setOfferCode('')}>{t('book.remove')}</button>
             </div>
           ) : null}
 
           <div className="mt-4 space-y-1 rounded-xl border border-cream/10 bg-coal/60 p-4 text-sm">
-            <div className="flex justify-between"><span className="text-muted">Service</span><span>{formatMoney(quote.data?.original ?? chosen.price)}</span></div>
+            <div className="flex justify-between"><span className="text-muted">{t('book.service')}</span><span>{formatMoney(quote.data?.original ?? chosen.price, 'EGP', lang)}</span></div>
             {quote.data?.offer ? (
-              <div className="flex justify-between text-brass"><span>Offer {quote.data.offer.code}</span><span>−{formatMoney(quote.data.offer.discount)}</span></div>
+              <div className="flex justify-between text-brass"><span>{t('offers.code')} {quote.data.offer.code}</span><span>−{formatMoney(quote.data.offer.discount, 'EGP', lang)}</span></div>
             ) : null}
             {quote.data && Number(quote.data.pointsDiscount) > 0 ? (
-              <div className="flex justify-between text-brass"><span>Loyalty points ({quote.data.redeemPoints})</span><span>−{formatMoney(quote.data.pointsDiscount)}</span></div>
+              <div className="flex justify-between text-brass"><span>{t('book.points', { points: quote.data.redeemPoints })}</span><span>−{formatMoney(quote.data.pointsDiscount, 'EGP', lang)}</span></div>
             ) : null}
-            <div className="mt-2 flex justify-between border-t border-cream/10 pt-2 font-display text-xl"><span>Total</span><span className="text-brass">{formatMoney(quote.data?.total ?? chosen.price)}</span></div>
+            <div className="mt-2 flex justify-between border-t border-cream/10 pt-2 font-display text-xl"><span>{t('book.total')}</span><span className="text-brass">{formatMoney(quote.data?.total ?? chosen.price, 'EGP', lang)}</span></div>
           </div>
 
           <div className="mt-6 grid gap-3">
             <label className="text-sm text-muted">
-              Offer code (optional)
-              <Input className="mt-2" value={offerCode} onChange={(e) => setOfferCode(e.target.value.toUpperCase())} placeholder="FIRST20" />
+              {t('book.offerCode')}
+              <Input className="mt-2" value={offerCode} onChange={(e) => setOfferCode(e.target.value.toUpperCase())} placeholder="FIRST20" dir="ltr" />
             </label>
             {quote.data?.offerError ? <p className="text-sm text-red-300">{quote.data.offerError}</p> : null}
             {user && (loyalty.data?.points ?? 0) > 0 ? (
               <label className="text-sm text-muted">
-                Use your points ({loyalty.data?.points} available, worth {formatMoney(loyalty.data?.valueEgp ?? '0')})
+                {t('book.usePoints', { points: loyalty.data?.points ?? 0, value: formatMoney(loyalty.data?.valueEgp ?? '0', 'EGP', lang) })}
                 <div className="mt-2 flex items-center gap-3">
                   <input
                     type="range"
@@ -267,24 +274,24 @@ export function Book() {
                     onChange={(e) => setRedeemPoints(Number(e.target.value))}
                     className="w-full accent-brass"
                   />
-                  <span className="w-24 text-right text-sm text-brass">{redeemPoints} pts</span>
+                  <span className="w-24 text-end text-sm text-brass">{t('book.pointsShort', { points: redeemPoints })}</span>
                 </div>
               </label>
             ) : null}
             <label className="text-sm text-muted">
-              Anything the barber should know?
-              <Input className="mt-2" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Number 2 on the sides, keep the length on top" />
+              {t('book.notes')}
+              <Input className="mt-2" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('book.notesPlaceholder')} />
             </label>
           </div>
 
           {booking.isError && <p className="mt-4 text-sm text-red-400">{(booking.error as Error).message}</p>}
 
-          <div className="mt-8 flex items-center justify-between">
-            <Button variant="ghost" onClick={() => setStep(1)}><ArrowLeft size={16} /> Back</Button>
+          <div className="mt-8 flex items-center justify-between gap-3">
+            <Button variant="ghost" onClick={() => setStep(1)}><ArrowLeft size={16} className="rtl-flip" /> {t('book.back')}</Button>
             {user ? (
-              <Button onClick={() => booking.mutate()} disabled={booking.isPending}>{booking.isPending ? 'Holding the slot…' : 'Confirm booking'}</Button>
+              <Button onClick={() => booking.mutate()} disabled={booking.isPending}>{booking.isPending ? t('book.holding') : t('book.confirm')}</Button>
             ) : (
-              <Link to={`/login?next=/book`}><Button>Sign in to confirm</Button></Link>
+              <Link to={`/login?next=/book`}><Button>{t('book.signInToConfirm')}</Button></Link>
             )}
           </div>
         </Card>

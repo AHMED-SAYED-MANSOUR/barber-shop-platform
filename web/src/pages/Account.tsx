@@ -2,12 +2,14 @@ import { Link, Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Booking } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useLang } from '../lib/i18n';
 import { formatMoney } from '../lib/utils';
 import { Button, Card, SectionTitle } from '../components/ui';
 
 export function Account() {
   const { user, loading, logout } = useAuth();
   const qc = useQueryClient();
+  const { t, lang, pick, locale } = useLang();
   const bookings = useQuery({ queryKey: ['bookings'], queryFn: () => api.get<{ bookings: Booking[] }>('/bookings/mine'), enabled: Boolean(user) });
 
   const loyalty = useQuery({
@@ -21,7 +23,7 @@ export function Account() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bookings'] }),
   });
 
-  if (loading) return <section className="mx-auto max-w-3xl px-5 pt-32"><Card>Loading…</Card></section>;
+  if (loading) return <section className="mx-auto max-w-3xl px-5 pt-32"><Card>{t('account.loading')}</Card></section>;
   if (!user) return <Navigate to="/login?next=/account" replace />;
 
   const upcoming = bookings.data?.bookings.filter((b) => ['PENDING', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date()) ?? [];
@@ -30,52 +32,52 @@ export function Account() {
   return (
     <section className="mx-auto max-w-3xl px-5 pb-24 pt-32">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <SectionTitle kicker="Your account" title={user.name} />
-        <Button variant="ghost" onClick={() => logout()}>Sign out</Button>
+        <SectionTitle kicker={t('account.kicker')} title={user.name} />
+        <Button variant="ghost" onClick={() => logout()}>{t('account.signOut')}</Button>
       </div>
       <Card className="mb-8 grid grid-cols-3 gap-4 text-center">
-        <div><p className="font-display text-2xl">{user.upcomingBookings}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">Upcoming</p></div>
-        <div><p className="font-display text-2xl text-brass">{user.loyaltyPoints}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">Points</p></div>
-        <div><p className="font-display text-2xl">{past.length}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">Past visits</p></div>
+        <div><p className="font-display text-2xl">{user.upcomingBookings}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.upcomingStat')}</p></div>
+        <div><p className="font-display text-2xl text-brass">{user.loyaltyPoints}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pointsStat')}</p></div>
+        <div><p className="font-display text-2xl">{past.length}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pastStat')}</p></div>
       </Card>
 
       <Card className="mb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.18em] text-brass">Loyalty</p>
-            <p className="mt-1 font-display text-3xl">{loyalty.data?.points ?? user.loyaltyPoints} <span className="text-base text-muted">points</span></p>
-            <p className="text-sm text-muted">Worth {formatMoney(loyalty.data?.valueEgp ?? '0', 'EGP')} off your next visit. Every completed cut earns points.</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-brass">{t('account.loyalty')}</p>
+            <p className="mt-1 font-display text-3xl">{loyalty.data?.points ?? user.loyaltyPoints} <span className="text-base text-muted">{t('account.pointsWord')}</span></p>
+            <p className="text-sm text-muted">{t('account.worth', { value: formatMoney(loyalty.data?.valueEgp ?? '0', 'EGP', lang) })}</p>
           </div>
           <div className="flex gap-6 text-sm">
-            <div><p className="font-display text-xl">{loyalty.data?.earned ?? 0}</p><p className="text-xs text-muted">earned</p></div>
-            <div><p className="font-display text-xl">{loyalty.data?.spent ?? 0}</p><p className="text-xs text-muted">spent</p></div>
-            <div><p className="font-display text-xl">{loyalty.data?.visits ?? 0}</p><p className="text-xs text-muted">visits</p></div>
+            <div><p className="font-display text-xl">{loyalty.data?.earned ?? 0}</p><p className="text-xs text-muted">{t('account.earned')}</p></div>
+            <div><p className="font-display text-xl">{loyalty.data?.spent ?? 0}</p><p className="text-xs text-muted">{t('account.spent')}</p></div>
+            <div><p className="font-display text-xl">{loyalty.data?.visits ?? 0}</p><p className="text-xs text-muted">{t('account.visits')}</p></div>
           </div>
         </div>
         {(loyalty.data?.history.length ?? 0) > 0 ? (
           <div className="mt-5 space-y-2 border-t border-cream/10 pt-4">
             {loyalty.data!.history.slice(0, 8).map((h) => (
               <div key={h.id} className="flex items-center justify-between text-sm">
-                <span className="text-muted">{new Date(h.createdAt).toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' })} · {h.note ?? h.reason.toLowerCase().replace('_', ' ')}</span>
+                <span className="text-muted">{new Date(h.createdAt).toLocaleDateString(locale, { timeZone: 'Africa/Cairo' })} · {h.note ?? h.reason.toLowerCase().replace('_', ' ')}</span>
                 <span className={h.points > 0 ? 'text-emerald-300' : 'text-brass'}>{h.points > 0 ? '+' : ''}{h.points}</span>
               </div>
             ))}
           </div>
-        ) : <p className="mt-4 text-sm text-muted">No points yet. They land here after your first visit.</p>}
+        ) : <p className="mt-4 text-sm text-muted">{t('account.noPoints')}</p>}
       </Card>
 
-      <h3 className="mb-4 font-display text-xl">Upcoming</h3>
+      <h3 className="mb-4 font-display text-xl">{t('account.upcomingTitle')}</h3>
       <div className="grid gap-3">
-        {upcoming.length === 0 && <Card className="text-sm text-muted">Nothing booked yet. <Link to="/book" className="text-brass underline underline-offset-4">Pick a time</Link>.</Card>}
+        {upcoming.length === 0 && <Card className="text-sm text-muted">{t('account.nothingBooked')} <Link to="/book" className="text-brass underline underline-offset-4">{t('account.pickTime')}</Link>.</Card>}
         {upcoming.map((b) => (
           <Card key={b.id} className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-display text-lg">{b.service.nameEn}</p>
-              <p className="text-sm text-muted">{b.date} at {b.time} · {b.reference}</p>
+              <p className="font-display text-lg">{pick(b.service.nameEn, b.service.nameAr)}</p>
+              <p className="text-sm text-muted">{b.date} · {b.time} · {b.reference}</p>
             </div>
             <div className="flex items-center gap-4">
-              <p className="font-display text-brass">{formatMoney(b.priceTotal, b.currency)}</p>
-              <Button variant="ghost" className="px-4 py-2 text-sm" disabled={cancel.isPending} onClick={() => cancel.mutate(b.id)}>Cancel</Button>
+              <p className="font-display text-brass">{formatMoney(b.priceTotal, b.currency, lang)}</p>
+              <Button variant="ghost" className="px-4 py-2 text-sm" disabled={cancel.isPending} onClick={() => cancel.mutate(b.id)}>{t('account.cancel')}</Button>
             </div>
           </Card>
         ))}
@@ -84,11 +86,11 @@ export function Account() {
 
       {past.length > 0 && (
         <>
-          <h3 className="mb-4 mt-10 font-display text-xl">History</h3>
+          <h3 className="mb-4 mt-10 font-display text-xl">{t('account.history')}</h3>
           <div className="grid gap-3">
             {past.map((b) => (
               <Card key={b.id} className="flex items-center justify-between text-sm">
-                <span>{b.date} · {b.service.nameEn}</span>
+                <span>{b.date} · {pick(b.service.nameEn, b.service.nameAr)}</span>
                 <span className="text-muted">{b.status.toLowerCase()} · {b.reference}</span>
               </Card>
             ))}

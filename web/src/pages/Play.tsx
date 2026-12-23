@@ -3,34 +3,37 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { Reveal } from '../components/motion';
+import { useLang } from '../lib/i18n';
 import { Badge } from '../components/ui';
 
 type Wait = { openNow: boolean; nextSlotLabel: string | null; nextSlotDate: string | null; waitMinutes: number | null; queue: number };
 
 function WaitBanner() {
+  const { t } = useLang();
   const { data } = useQuery({ queryKey: ['wait'], queryFn: () => api.get<Wait>('/wait'), refetchInterval: 60_000 });
   if (!data) return null;
   const label =
     data.waitMinutes === null
-      ? 'The shop is closed right now — book the next open day.'
+      ? t('play.closed')
       : data.openNow
-        ? 'A chair is free now. Take it whenever you are ready.'
-        : 'Next free chair at ' + data.nextSlotLabel + ', about ' + data.waitMinutes + ' minutes from now.';
+        ? t('play.freeNow')
+        : t('play.nextChair', { time: data.nextSlotLabel ?? '', minutes: data.waitMinutes ?? 0 });
   return (
     <div className="card mb-8 flex flex-wrap items-center justify-between gap-4 border-brass/30">
       <div>
-        <p className="text-xs uppercase tracking-[0.24em] text-brass">The real queue</p>
+        <p className="text-xs uppercase tracking-[0.24em] text-brass">{t('play.realQueue')}</p>
         <p className="mt-2 font-display text-2xl">{label}</p>
         <p className="mt-1 text-sm text-muted">
-          {data.queue > 0 ? data.queue + ' appointment' + (data.queue === 1 ? '' : 's') + ' ahead of that slot.' : 'Nobody booked ahead of it.'} Updated from the live calendar.
+          {data.queue > 0 ? t(data.queue === 1 ? 'play.aheadOne' : 'play.aheadMany', { count: data.queue }) : t('play.noneAhead')} {t('play.updatedLive')}
         </p>
       </div>
-      <Link to="/book" className="btn btn-primary">Book the next slot</Link>
+      <Link to="/book" className="btn btn-primary">{t('play.bookNext')}</Link>
     </div>
   );
 }
 
 function BladeStop() {
+  const { t } = useLang();
   const [running, setRunning] = useState(false);
   const [pos, setPos] = useState(0.5);
   const [score, setScore] = useState(0);
@@ -103,13 +106,13 @@ function BladeStop() {
     <div className="card">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.24em] text-brass">Game one</p>
-          <p className="font-display text-2xl">Blade stop</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-brass">{t('play.gameOne')}</p>
+          <p className="font-display text-2xl">{t('play.bladeStop')}</p>
         </div>
         <div className="flex gap-4 text-sm">
-          <span>Score <strong className="text-brass">{score}</strong></span>
-          <span>Streak <strong>{streak}</strong></span>
-          <span>Best <strong>{best}</strong></span>
+          <span>{t('play.score')} <strong className="text-brass">{score}</strong></span>
+          <span>{t('play.streak')} <strong>{streak}</strong></span>
+          <span>{t('play.best')} <strong>{best}</strong></span>
           <span>{'✂'.repeat(Math.max(0, lives))}</span>
         </div>
       </div>
@@ -153,6 +156,7 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 function StyleMatch() {
+  const { t } = useLang();
   const [cards, setCards] = useState<GameCard[]>([]);
   const [flipped, setFlipped] = useState<number[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
@@ -195,16 +199,16 @@ function StyleMatch() {
     <div className="card">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.24em] text-brass">Game two</p>
-          <p className="font-display text-2xl">Style match</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-brass">{t('play.gameTwo')}</p>
+          <p className="font-display text-2xl">{t('play.styleMatch')}</p>
         </div>
         <div className="flex items-center gap-4 text-sm">
-          <span>Moves <strong className="text-brass">{moves}</strong></span>
+          <span>{t('play.moves')} <strong className="text-brass">{moves}</strong></span>
           <span>Best <strong>{best === 0 ? '—' : best}</strong></span>
-          <button onClick={deal} className="rounded-lg border border-cream/15 px-3 py-1 text-xs hover:border-brass/60">Shuffle</button>
+          <button onClick={deal} className="rounded-lg border border-cream/15 px-3 py-1 text-xs hover:border-brass/60">{t('play.shuffle')}</button>
         </div>
       </div>
-      <p className="mb-4 text-sm text-muted">Find the six pairs. Fewer moves wins.</p>
+      <p className="mb-4 text-sm text-muted">{t('play.pairs')}</p>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {cards.map((c) => {
           const isOpen = flipped.includes(c.id) || matched.includes(c.key);
@@ -218,29 +222,30 @@ function StyleMatch() {
           );
         })}
       </div>
-      {won && <p className="mt-4 font-display text-xl text-brass">All six found in {moves} moves.</p>}
+      {won && <p className="mt-4 font-display text-xl text-brass">{t('play.won', { moves })}</p>}
     </div>
   );
 }
 
 export function Play() {
+  const { t } = useLang();
   return (
     <section className="mx-auto max-w-5xl px-5 pb-24 pt-32">
-      <Badge>Waiting room</Badge>
+      <Badge>{t('play.kicker')}</Badge>
       <h1 className="mt-4 font-display text-5xl leading-[1.02] md:text-6xl">
         <Reveal>
-          <span className="line"><span>Something to do</span></span>
-          <span className="line"><span className="text-brass">while you wait.</span></span>
+          <span className="line"><span>{t('play.line1')}</span></span>
+          <span className="line"><span className="text-brass">{t('play.line2')}</span></span>
         </Reveal>
       </h1>
-      <p className="mt-4 max-w-xl text-muted">Two small games for the chair-side wait — good for kids, fine for adults. No sign-up, nothing to install, scores stay on this device.</p>
+      <p className="mt-4 max-w-xl text-muted">{t('play.lead')}</p>
       <div className="mt-8">
         <WaitBanner />
         <div className="grid gap-4 lg:grid-cols-2">
           <BladeStop />
           <StyleMatch />
         </div>
-        <p className="mt-6 text-xs text-muted">For parents: the games run in the page, need no account, and never ask for a name or a phone number.</p>
+        <p className="mt-6 text-xs text-muted">{t('play.parents')}</p>
       </div>
     </section>
   );

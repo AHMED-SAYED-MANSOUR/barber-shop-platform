@@ -54,3 +54,30 @@ body {
   .marquee-track { animation: none; }
   .cursor-dot, .cursor-ring { display: none; }
 }
+
+/* Arabic: the Alexandria face for everything, and a slightly looser line height
+   because Arabic letters sit lower and need more room. */
+body.lang-ar {
+  font-family: Alexandria, system-ui, sans-serif;
+  line-height: 1.75;
+}
+body.lang-ar .font-display {
+  font-family: Alexandria, system-ui, sans-serif;
+  letter-spacing: 0;
+}
+body.lang-ar .tracking-\[0\.2em\],
+body.lang-ar .tracking-\[0\.24em\],
+body.lang-ar .tracking-\[0\.3em\],
+body.lang-ar .tracking-\[0\.18em\] {
+  letter-spacing: 0.06em;
+}
+
+/* Arrows and other directional marks point the way the reader reads. */
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* The marquee and the sideways gallery strip run the other way in Arabic. */
+[dir='rtl'] .marquee-track {
+  animation-direction: reverse;
+}
