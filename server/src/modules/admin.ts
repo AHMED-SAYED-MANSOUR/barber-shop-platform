@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { drainNotifications } from './notifications.js';
+import { queueAdminRouter, queueSnapshot } from './queue.js';
 import { asyncHandler, validate } from '../lib/validate.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -592,6 +593,46 @@ adminRouter.get(
     });
   }),
 );
+
+adminRouter.get(
+  '/reviews',
+  validate(z.object({ status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional() }), 'query'),
+  asyncHandler(async (req, res) => {
+    const { status } = req.query as unknown as { status?: 'PENDING' | 'APPROVED' | 'REJECTED' };
+    const reviews = await prisma.review.findMany({
+      where: status ? { status } : {},
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: { user: { select: { email: true } }, booking: { select: { reference: true } } },
+    });
+    const counts = await prisma.review.groupBy({ by: ['status'], _count: { _all: true } });
+    res.json({
+      reviews: reviews.map((r) => ({
+        id: r.id, authorName: r.authorName, rating: r.rating, comment: r.comment, status: r.status,
+        createdAt: r.createdAt, moderatedAt: r.moderatedAt, email: r.user?.email ?? null, reference: r.booking?.reference ?? null,
+      })),
+      counts: counts.map((c) => ({ status: c.status, count: c._count._all })),
+    });
+  }),
+);
+
+adminRouter.patch(
+  '/reviews/:id',
+  validate(z.object({ id: z.string().uuid() }), 'params'),
+  validate(z.object({ status: z.enum(['PENDING', 'APPROVED', 'REJECTED']) })),
+  asyncHandler(async (req, res) => {
+    const updated = await prisma.review.update({
+      where: { id: req.params.id },
+      data: { status: req.body.status, moderatedAt: new Date(), moderatedBy: req.user!.id },
+    });
+    await audit({ action: 'admin.review.status', entity: 'Review', entityId: updated.id, after: { status: updated.status }, req });
+    res.json({ review: { id: updated.id, status: updated.status } });
+  }),
+);
+
+adminRouter.use('/queue', queueAdminRouter);
+
+adminRouter.get('/queue-snapshot', asyncHandler(async (_req, res) => res.json(await queueSnapshot())));
 
 adminRouter.post(
   '/notifications/drain',

@@ -10,6 +10,12 @@ export function Account() {
   const qc = useQueryClient();
   const bookings = useQuery({ queryKey: ['bookings'], queryFn: () => api.get<{ bookings: Booking[] }>('/bookings/mine'), enabled: Boolean(user) });
 
+  const loyalty = useQuery({
+    queryKey: ['loyalty'],
+    queryFn: () => api.get<{ points: number; valueEgp: string; pointValue: string; earned: number; spent: number; visits: number; history: { id: string; points: number; reason: string; note: string | null; createdAt: string }[] }>('/loyalty'),
+    enabled: Boolean(user),
+  });
+
   const cancel = useMutation({
     mutationFn: (id: string) => api.post(`/bookings/${id}/cancel`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bookings'] }),
@@ -31,6 +37,31 @@ export function Account() {
         <div><p className="font-display text-2xl">{user.upcomingBookings}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">Upcoming</p></div>
         <div><p className="font-display text-2xl text-brass">{user.loyaltyPoints}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">Points</p></div>
         <div><p className="font-display text-2xl">{past.length}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">Past visits</p></div>
+      </Card>
+
+      <Card className="mb-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.18em] text-brass">Loyalty</p>
+            <p className="mt-1 font-display text-3xl">{loyalty.data?.points ?? user.loyaltyPoints} <span className="text-base text-muted">points</span></p>
+            <p className="text-sm text-muted">Worth {formatMoney(loyalty.data?.valueEgp ?? '0', 'EGP')} off your next visit. Every completed cut earns points.</p>
+          </div>
+          <div className="flex gap-6 text-sm">
+            <div><p className="font-display text-xl">{loyalty.data?.earned ?? 0}</p><p className="text-xs text-muted">earned</p></div>
+            <div><p className="font-display text-xl">{loyalty.data?.spent ?? 0}</p><p className="text-xs text-muted">spent</p></div>
+            <div><p className="font-display text-xl">{loyalty.data?.visits ?? 0}</p><p className="text-xs text-muted">visits</p></div>
+          </div>
+        </div>
+        {(loyalty.data?.history.length ?? 0) > 0 ? (
+          <div className="mt-5 space-y-2 border-t border-cream/10 pt-4">
+            {loyalty.data!.history.slice(0, 8).map((h) => (
+              <div key={h.id} className="flex items-center justify-between text-sm">
+                <span className="text-muted">{new Date(h.createdAt).toLocaleDateString('en-GB', { timeZone: 'Africa/Cairo' })} · {h.note ?? h.reason.toLowerCase().replace('_', ' ')}</span>
+                <span className={h.points > 0 ? 'text-emerald-300' : 'text-brass'}>{h.points > 0 ? '+' : ''}{h.points}</span>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mt-4 text-sm text-muted">No points yet. They land here after your first visit.</p>}
       </Card>
 
       <h3 className="mb-4 font-display text-xl">Upcoming</h3>

@@ -9,6 +9,8 @@ const links = [
   { to: '/offers', label: 'Offers' },
   { to: '/gallery', label: 'Gallery' },
   { to: '/play', label: 'Waiting room' },
+  { to: '/queue', label: 'Queue' },
+  { to: '/reviews', label: 'Reviews' },
   { to: '/book', label: 'Book' },
 ];
 

@@ -1,11 +1,13 @@
 import { NavLink, Navigate, Outlet } from 'react-router-dom';
-import { BarChart3, Bell, CalendarDays, Clock, CreditCard, Images, Scissors, Tag, Users } from 'lucide-react';
+import { BarChart3, Bell, CalendarDays, Clock, CreditCard, Images, Scissors, Star, Tag, Users } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 
 const nav = [
   { to: '/admin', label: 'Overview', icon: BarChart3, end: true },
   { to: '/admin/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/admin/queue', label: 'Queue', icon: Users },
+  { to: '/admin/reviews', label: 'Reviews', icon: Star },
   { to: '/admin/bookings', label: 'Bookings', icon: BarChart3 },
   { to: '/admin/services', label: 'Services', icon: Scissors },
   { to: '/admin/offers', label: 'Offers', icon: Tag },

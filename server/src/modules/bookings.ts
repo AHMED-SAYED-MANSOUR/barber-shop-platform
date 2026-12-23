@@ -41,6 +41,7 @@ const createBookingSchema = z
     notes: z.string().trim().max(500).optional(),
     customerName: z.string().trim().min(2).max(80).optional(),
     customerPhone: z.string().trim().min(6).max(30).optional(),
+    redeemPoints: z.coerce.number().int().min(0).max(100000).optional(),
   })
   .refine((v) => Boolean(v.serviceId || v.serviceSlug), { message: 'serviceId or serviceSlug is required' });
 
@@ -100,6 +101,18 @@ bookingsRouter.post(
     const price = priceFor(service.price, offer);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
 
+    // Points are spent at booking time: they come off the price here, and the
+    // balance only moves inside the same transaction that creates the booking.
+    const settings = await getSettings();
+    const wantedPoints = body.redeemPoints ?? 0;
+    if (wantedPoints > 0 && wantedPoints > user.loyaltyPoints) {
+      throw badRequest(`You have ${user.loyaltyPoints} points, so ${wantedPoints} cannot be redeemed`);
+    }
+    const creditWanted = new Prisma.Decimal(wantedPoints).mul(settings.loyaltyPointValue).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const credit = creditWanted.greaterThan(price.total) ? price.total : creditWanted;
+    const totalAfterPoints = price.total.minus(credit);
+    const discountAfterPoints = price.discount.plus(credit);
+
     let created: Awaited<ReturnType<typeof createBookingRow>> | null = null;
     for (let attempt = 0; attempt < 2 && !created; attempt += 1) {
       try {
@@ -127,8 +140,8 @@ bookingsRouter.post(
               startsAt,
               endsAt,
               priceOriginal: price.original,
-              discountAmount: price.discount,
-              priceTotal: price.total,
+              discountAmount: discountAfterPoints,
+              priceTotal: totalAfterPoints,
               currency: 'EGP',
               customerName: body.customerName ?? user.name,
               customerPhone: body.customerPhone ?? user.phone ?? '',
@@ -138,15 +151,28 @@ bookingsRouter.post(
           });
 
           await tx.payment.create({
-            data: { bookingId: booking.id, provider: 'CASH', status: 'PENDING', amount: price.total, currency: 'EGP' },
+            data: { bookingId: booking.id, provider: 'CASH', status: 'PENDING', amount: totalAfterPoints, currency: 'EGP' },
           });
+
+          if (wantedPoints > 0) {
+            await tx.user.update({ where: { id: user.id }, data: { loyaltyPoints: { decrement: wantedPoints } } });
+            await tx.loyaltyTransaction.create({
+              data: {
+                userId: user.id,
+                bookingId: booking.id,
+                points: -wantedPoints,
+                reason: 'REDEMPTION',
+                note: `Redeemed ${wantedPoints} points for ${credit.toFixed(2)} EGP off ${booking.reference}`,
+              },
+            });
+          }
           await tx.notification.create({
             data: {
               userId: user.id,
               bookingId: booking.id,
               channel: 'EMAIL',
               template: 'booking_confirmed',
-              payload: { reference: booking.reference, startsAt: booking.startsAt.toISOString(), service: service!.nameEn, total: price.total.toFixed(2) },
+              payload: { reference: booking.reference, startsAt: booking.startsAt.toISOString(), service: service!.nameEn, total: totalAfterPoints.toFixed(2) },
             },
           });
           return tx.booking.findUniqueOrThrow({ where: { id: booking.id }, include: { service: true, payment: true } });

@@ -11,6 +11,10 @@ import { authRouter } from './modules/auth.js';
 import { catalogRouter } from './modules/catalog.js';
 import { availabilityRouter, bookingsRouter } from './modules/bookings.js';
 import { adminRouter } from './modules/admin.js';
+import { reviewsRouter } from './modules/reviews.js';
+import { queueRouter } from './modules/queue.js';
+import { loyaltyRouter } from './modules/loyalty.js';
+import { suggestionsRouter } from './modules/suggestions.js';
 import { waitRouter } from './modules/wait.js';
 import { optionalAuth } from './middleware/auth.js';
 
@@ -27,6 +31,10 @@ export function createApp() {
   app.use('/api', optionalAuth, catalogRouter);
   app.use('/api', availabilityRouter);
   app.use('/api/bookings', bookingsRouter);
+  app.use('/api/reviews', reviewsRouter);
+  app.use('/api/queue', queueRouter);
+  app.use('/api/loyalty', loyaltyRouter);
+  app.use('/api/suggestions', suggestionsRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api', waitRouter);
 

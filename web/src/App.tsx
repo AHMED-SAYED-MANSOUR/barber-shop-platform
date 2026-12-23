@@ -9,6 +9,8 @@ import { Gallery } from './pages/Gallery';
 import { Book } from './pages/Book';
 import { Account } from './pages/Account';
 import { Play } from './pages/Play';
+import { Queue } from './pages/Queue';
+import { Reviews } from './pages/Reviews';
 import { Login, Register } from './pages/Auth';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { Dashboard } from './pages/admin/Dashboard';
@@ -21,6 +23,8 @@ import { AdminCalendar } from './pages/admin/Calendar';
 import { AdminGallery } from './pages/admin/Gallery';
 import { AdminPayments } from './pages/admin/Payments';
 import { AdminNotifications } from './pages/admin/Notifications';
+import { AdminQueue } from './pages/admin/Queue';
+import { AdminReviews } from './pages/admin/Reviews';
 
 export default function App() {
   useSmoothScroll();
@@ -39,6 +43,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/play" element={<Play />} />
+          <Route path="/queue" element={<Queue />} />
+          <Route path="/reviews" element={<Reviews />} />
           <Route path="/account" element={<Account />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Dashboard />} />
@@ -51,6 +57,8 @@ export default function App() {
             <Route path="gallery" element={<AdminGallery />} />
             <Route path="payments" element={<AdminPayments />} />
             <Route path="notifications" element={<AdminNotifications />} />
+            <Route path="queue" element={<AdminQueue />} />
+            <Route path="reviews" element={<AdminReviews />} />
           </Route>
           <Route path="*" element={<div className="mx-auto max-w-xl px-5 pt-40 text-center"><p className="font-display text-4xl">404</p><p className="mt-2 text-muted">That page is not here.</p></div>} />
         </Routes>

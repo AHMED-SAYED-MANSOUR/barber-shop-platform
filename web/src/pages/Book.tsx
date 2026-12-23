@@ -26,6 +26,7 @@ export function Book() {
   const [offerCode, setOfferCode] = useState('');
   const [notes, setNotes] = useState('');
   const [created, setCreated] = useState<Booking | null>(null);
+  const [redeemPoints, setRedeemPoints] = useState(0);
 
   const services = useQuery({ queryKey: ['services'], queryFn: () => api.get<{ services: Service[] }>('/services') });
 
@@ -36,6 +37,19 @@ export function Book() {
     queryKey: ['availability', chosen?.slug, date],
     queryFn: () => api.get<{ slots: Slot[]; closed: boolean; reason: string | null }>(`/availability?date=${date}&serviceSlug=${chosen!.slug}`),
     enabled: Boolean(chosen) && step === 1,
+  });
+
+  const loyalty = useQuery({
+    queryKey: ['loyalty'],
+    queryFn: () => api.get<{ points: number; pointValue: string; valueEgp: string }>('/loyalty'),
+    enabled: Boolean(user),
+  });
+
+  // Real openings for this service, straight from the calendar.
+  const suggestions = useQuery({
+    queryKey: ['suggestions', chosen?.slug],
+    queryFn: () => api.get<{ nextOpenings: { date: string; dayLabel: string; label: string; startsAt: string }[]; quietestWindow: { weekday: string; fromHour: number; toHour: number; bookings: number } | null; basedOn: { bookingsConsidered: number; daysScanned: number } }>(`/suggestions?serviceSlug=${chosen?.slug ?? ''}`),
+    enabled: Boolean(chosen),
   });
 
   // Never park the customer on a closed day: walk forward until the shop is open.
@@ -55,6 +69,7 @@ export function Book() {
         startsAt: slot!.startsAt,
         offerCode: offerCode.trim() || undefined,
         notes: notes.trim() || undefined,
+        redeemPoints: redeemPoints > 0 ? redeemPoints : undefined,
       }),
     onSuccess: (res) => { setCreated(res.booking); setStep(2); },
   });
@@ -111,6 +126,29 @@ export function Book() {
       )}
 
       {step === 1 && chosen && (
+        <>
+          {suggestions.data && suggestions.data.nextOpenings.length > 0 && (
+            <div className="mb-6 rounded-2xl border border-brass/25 bg-brass/5 p-4">
+              <p className="text-xs uppercase tracking-[0.18em] text-brass">Soonest openings</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {suggestions.data.nextOpenings.map((o) => (
+                  <button
+                    key={o.startsAt}
+                    type="button"
+                    onClick={() => { setDate(o.date); setSlot({ startsAt: o.startsAt, label: o.label, available: true } as Slot); }}
+                    className="rounded-full border border-cream/15 px-4 py-2 text-sm hover:border-brass hover:text-brass"
+                  >
+                    {o.dayLabel} · {o.label}
+                  </button>
+                ))}
+              </div>
+              {suggestions.data.quietestWindow ? (
+                <p className="mt-3 text-xs text-muted">
+                  Quietest stretch in the next two weeks: {suggestions.data.quietestWindow.weekday} between {String(suggestions.data.quietestWindow.fromHour).padStart(2, '0')}:00 and {String(suggestions.data.quietestWindow.toHour).padStart(2, '0')}:00, measured from {suggestions.data.basedOn.bookingsConsidered} bookings on the books.
+                </p>
+              ) : null}
+            </div>
+          )}
         <div>
           <p className="mb-4 text-sm text-muted">{chosen.nameEn} · {chosen.durationMinutes} min</p>
           <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
@@ -156,6 +194,7 @@ export function Book() {
             <Button disabled={!slot} className="disabled:cursor-not-allowed disabled:opacity-40" onClick={() => setStep(2)}>Continue <ArrowRight size={16} /></Button>
           </div>
         </div>
+        </>
       )}
 
       {step === 2 && chosen && slot && (
@@ -169,6 +208,23 @@ export function Book() {
               Offer code (optional)
               <Input className="mt-2" value={offerCode} onChange={(e) => setOfferCode(e.target.value.toUpperCase())} placeholder="FIRST20" />
             </label>
+            {user && (loyalty.data?.points ?? 0) > 0 ? (
+              <label className="text-sm text-muted">
+                Use your points ({loyalty.data?.points} available, worth {formatMoney(loyalty.data?.valueEgp ?? '0')})
+                <div className="mt-2 flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={0}
+                    max={loyalty.data?.points ?? 0}
+                    step={10}
+                    value={redeemPoints}
+                    onChange={(e) => setRedeemPoints(Number(e.target.value))}
+                    className="w-full accent-brass"
+                  />
+                  <span className="w-24 text-right text-sm text-brass">{redeemPoints} pts</span>
+                </div>
+              </label>
+            ) : null}
             <label className="text-sm text-muted">
               Anything the barber should know?
               <Input className="mt-2" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Number 2 on the sides, keep the length on top" />
