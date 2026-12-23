@@ -98,7 +98,7 @@ export function Book() {
   // The server sends "Today", "Tomorrow" and weekday names in English; the page says
   // them in whichever language the customer picked.
   const dayWord = (label: string) => {
-    const key = `day.${label}`;
+    const key = `day.${label.toLowerCase()}`;
     const said = t(key);
     return said === key ? label : said;
   };
