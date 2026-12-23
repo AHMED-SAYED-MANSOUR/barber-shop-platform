@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type GalleryItem } from '../lib/api';
 import { SectionTitle } from '../components/ui';
+import { resolvePhoto } from '../lib/photos';
 
 export function Gallery() {
   const { data } = useQuery({ queryKey: ['gallery'], queryFn: () => api.get<{ items: GalleryItem[] }>('/gallery') });
@@ -12,7 +13,7 @@ export function Gallery() {
         {data?.items.map((g) => (
           <figure key={g.id} className="overflow-hidden rounded-2xl border border-cream/10">
             <div className="aspect-[4/5] bg-gradient-to-br from-slate2 to-ink">
-              <img src={g.imageUrl} alt={g.title} className="h-full w-full object-cover" loading="lazy" />
+              <img src={resolvePhoto(g.imageUrl, g.styleTag)} alt={g.title} className="h-full w-full object-cover" loading="lazy" />
             </div>
             <figcaption className="bg-coal p-4">
               <p className="font-display text-lg">{g.title}</p>

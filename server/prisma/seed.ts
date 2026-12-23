@@ -124,12 +124,12 @@ async function main() {
   }
 
   const gallery = [
-    { title: 'Textured crop', titleAr: 'كروب منفوش', imageUrl: '/gallery/crop.jpg', styleTag: 'crop', barberName: 'Hassan', sortOrder: 1 },
-    { title: 'Mid skin fade', titleAr: 'فيد متوسط', imageUrl: '/gallery/fade.jpg', styleTag: 'fade', barberName: 'Hassan', sortOrder: 2 },
-    { title: 'Classic side part', titleAr: 'سايد بارت كلاسيك', imageUrl: '/gallery/side-part.jpg', styleTag: 'classic', barberName: 'Omar', sortOrder: 3 },
-    { title: 'Full beard sculpt', titleAr: 'دقن مشكّلة', imageUrl: '/gallery/beard.jpg', styleTag: 'beard', barberName: 'Omar', sortOrder: 4 },
-    { title: 'Buzz with line-up', titleAr: 'بز مع تحديد', imageUrl: '/gallery/buzz.jpg', styleTag: 'buzz', barberName: 'Hassan', sortOrder: 5 },
-    { title: 'Curly top, tight sides', titleAr: 'كيرلي فوق وتحت قصير', imageUrl: '/gallery/curly.jpg', styleTag: 'curly', barberName: 'Youssef', sortOrder: 6 },
+    { title: 'Textured crop', titleAr: 'كروب منفوش', imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&q=70&w=900&h=1100', styleTag: 'crop', barberName: 'Hassan', sortOrder: 1 },
+    { title: 'Mid skin fade', titleAr: 'فيد متوسط', imageUrl: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&q=70&w=900&h=1100', styleTag: 'fade', barberName: 'Hassan', sortOrder: 2 },
+    { title: 'Classic side part', titleAr: 'سايد بارت كلاسيك', imageUrl: 'https://images.unsplash.com/photo-1521490683712-35a1cb235d1c?auto=format&fit=crop&q=70&w=900&h=1100', styleTag: 'classic', barberName: 'Omar', sortOrder: 3 },
+    { title: 'Full beard sculpt', titleAr: 'دقن مشكّلة', imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&q=70&w=900&h=1100', styleTag: 'beard', barberName: 'Omar', sortOrder: 4 },
+    { title: 'Buzz with line-up', titleAr: 'بز مع تحديد', imageUrl: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&q=70&w=900&h=1100', styleTag: 'buzz', barberName: 'Hassan', sortOrder: 5 },
+    { title: 'Curly top, tight sides', titleAr: 'كيرلي فوق وتحت قصير', imageUrl: 'https://images.unsplash.com/photo-1622287162716-f311baa1a2b8?auto=format&fit=crop&q=70&w=900&h=1100', styleTag: 'curly', barberName: 'Youssef', sortOrder: 6 },
   ];
   for (const g of gallery) {
     const existing = await prisma.galleryItem.findFirst({ where: { title: g.title } });
