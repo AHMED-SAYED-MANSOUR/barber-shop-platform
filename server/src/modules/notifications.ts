@@ -56,7 +56,12 @@ export async function drainNotifications(limit = 20): Promise<DrainResult> {
     const payload = (n.payload ?? {}) as Payload;
     // A booking made without an account has no address on file, so the shop hears
     // about it instead of the guest. Never pretend it reached the customer.
-    const to = n.user?.email ?? config.SHOP_NOTIFY_EMAIL;
+    const intended = n.user?.email ?? null;
+    // With Resend's test sender (no domain verified yet) the only address that
+    // accepts mail is the account owner's, so everything is routed there and the
+    // subject says who it was meant for. Swap in a verified domain to lift this.
+    const testSender = /resend\.dev/i.test(config.MAIL_FROM);
+    const to = testSender ? config.SHOP_NOTIFY_EMAIL ?? intended : intended ?? config.SHOP_NOTIFY_EMAIL;
     if (!to) {
       skipped += 1;
       await prisma.notification.update({
@@ -66,7 +71,9 @@ export async function drainNotifications(limit = 20): Promise<DrainResult> {
       continue;
     }
     const msg = buildMessage(n.template, payload, n.user?.name ?? 'there');
-    const subject = n.user?.email ? msg.subject : `[guest booking] ${msg.subject}`;
+    const subject = testSender && intended && intended !== to
+      ? `[test sender, meant for ${intended}] ${msg.subject}`
+      : intended ? msg.subject : `[guest booking] ${msg.subject}`;
     try {
       await sendMail({ to, subject, html: msg.html, text: msg.text });
       sent += 1;
