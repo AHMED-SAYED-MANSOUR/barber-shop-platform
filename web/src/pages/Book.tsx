@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api, type Booking, type Service, type Slot } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useLang } from '../lib/i18n';
-import { cn, formatMoney } from '../lib/utils';
+import { cn, formatMoney, formatNumber } from '../lib/utils';
 import { Button, Card, Input, SectionTitle } from '../components/ui';
 
 function isoDate(d: Date) {
@@ -146,7 +146,7 @@ export function Book() {
             >
               <span>
                 <span className="block font-display text-xl">{pick(s.nameEn, s.nameAr)}</span>
-                <span className="text-sm text-muted">{s.durationMinutes} {t('services.minutes')} · {pick(s.descriptionEn, s.descriptionAr)}</span>
+                <span className="text-sm text-muted">{formatNumber(s.durationMinutes, lang)} {t('services.minutes')} · {pick(s.descriptionEn, s.descriptionAr)}</span>
               </span>
               <span className="whitespace-nowrap font-display text-lg text-brass">{formatMoney(s.price, 'EGP', lang)}</span>
             </button>
@@ -185,7 +185,7 @@ export function Book() {
             </div>
           )}
           <div>
-            <p className="mb-4 text-sm text-muted">{pick(chosen.nameEn, chosen.nameAr)} · {chosen.durationMinutes} {t('services.minutes')}</p>
+            <p className="mb-4 text-sm text-muted">{pick(chosen.nameEn, chosen.nameAr)} · {formatNumber(chosen.durationMinutes, lang)} {t('services.minutes')}</p>
             <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
               {dates.map((d) => {
                 const value = isoDate(d);
@@ -235,7 +235,7 @@ export function Book() {
       {step === 2 && chosen && slot && (
         <Card>
           <p className="font-display text-2xl">{pick(chosen.nameEn, chosen.nameAr)}</p>
-          <p className="mt-1 text-muted">{date} · {slot.label} · {chosen.durationMinutes} {t('services.minutes')}</p>
+          <p className="mt-1 text-muted">{date} · {slot.label} · {formatNumber(chosen.durationMinutes, lang)} {t('services.minutes')}</p>
           {offerCode && quote.data?.offer ? (
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-brass/40 bg-brass/10 px-4 py-3">
               <span className="text-sm text-brass">{t('book.offerApplied', { code: quote.data.offer.code })}</span>

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Service } from '../lib/api';
-import { formatMoney } from '../lib/utils';
+import { formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
 import { Card, SectionTitle } from '../components/ui';
 import { servicePhoto } from '../lib/photos';
@@ -34,7 +34,7 @@ export function Services() {
                 <div className="max-w-xl">
                   <p className="font-display text-2xl">{pick(s.nameEn, s.nameAr)}</p>
                   <p className="mt-1 text-sm text-muted">{pick(s.descriptionEn, s.descriptionAr)}</p>
-                  <p className="mt-2 text-xs uppercase tracking-[0.2em] text-muted">{s.durationMinutes} {t('services.minutes')}</p>
+                  <p className="mt-2 text-xs uppercase tracking-[0.2em] text-muted">{formatNumber(s.durationMinutes, lang)} {t('services.minutes')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-6">

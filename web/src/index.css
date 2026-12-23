@@ -81,3 +81,14 @@ body.lang-ar .tracking-\[0\.18em\] {
 [dir='rtl'] .marquee-track {
   animation-direction: reverse;
 }
+
+/* Arabic glyphs carry tails below the baseline, so the line masks need room and
+   the tight display line height has to open up or letters get cut. */
+body.lang-ar .line > span {
+  padding-bottom: 0.16em;
+}
+body.lang-ar h1,
+body.lang-ar h2,
+body.lang-ar h3 {
+  line-height: 1.25;
+}

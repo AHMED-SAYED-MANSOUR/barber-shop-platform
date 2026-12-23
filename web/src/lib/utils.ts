@@ -11,6 +11,10 @@ export function formatMoney(value: string | number, currency = 'EGP', lang: 'en'
   return `${amount} ${lang === 'ar' ? 'ج.م' : currency}`;
 }
 
+export function formatNumber(value: number, lang: 'en' | 'ar' = 'en') {
+  return value.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { useGrouping: false });
+}
+
 export function formatDate(iso: string, lang: 'en' | 'ar' = 'en') {
   return new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
 }
