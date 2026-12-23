@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0e0e10;
+  --brass: #c8a24a;
+  --cream: #f3e9d2;
+  color-scheme: dark;
+}
+
+html { scroll-behavior: auto; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+body {
+  @apply bg-ink text-cream font-body antialiased;
+  background-image: radial-gradient(120% 80% at 50% -10%, rgba(200,162,74,.14), transparent 60%);
+}
+
+::selection { background: var(--brass); color: #0e0e10; }
+
+/* line mask reveals */
+.line { display: block; overflow: hidden; }
+.line > span { display: block; will-change: transform; }
+
+.grain::after {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+
+.glass { background: rgba(21,21,26,.6); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(243,233,210,.08); }
+
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-medium transition-colors duration-300; }
+.btn-primary { @apply bg-brass text-ink hover:bg-brasslight; }
+.btn-ghost { @apply border border-cream/15 text-cream hover:border-brass/60 hover:text-brasslight; }
+
+.field { @apply w-full rounded-xl border border-cream/12 bg-coal/80 px-4 py-3 text-cream placeholder:text-muted/60 outline-none transition focus:border-brass/70; }
+
+.card { @apply rounded-2xl border border-cream/10 bg-coal/70 p-6; }
+
+.marquee-track { display: flex; gap: 3rem; width: max-content; animation: marquee 26s linear infinite; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.cursor-dot, .cursor-ring { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 70; border-radius: 9999px; }
+.cursor-dot { width: 6px; height: 6px; background: var(--brass); }
+.cursor-ring { width: 34px; height: 34px; border: 1px solid rgba(200,162,74,.5); }
+
+.wipe { position: fixed; inset: 0; z-index: 65; background: var(--brass); pointer-events: none; visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+  .cursor-dot, .cursor-ring { display: none; }
+}

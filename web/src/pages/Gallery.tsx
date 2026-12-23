@@ -1,0 +1,26 @@
+import { useQuery } from '@tanstack/react-query';
+import { api, type GalleryItem } from '../lib/api';
+import { SectionTitle } from '../components/ui';
+
+export function Gallery() {
+  const { data } = useQuery({ queryKey: ['gallery'], queryFn: () => api.get<{ items: GalleryItem[] }>('/gallery') });
+
+  return (
+    <section className="mx-auto max-w-6xl px-5 pb-24 pt-32">
+      <SectionTitle kicker="Portfolio" title="Previous cuts and beard work" lead="Filter by what you are after, then book the barber whose work you liked." />
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+        {data?.items.map((g) => (
+          <figure key={g.id} className="overflow-hidden rounded-2xl border border-cream/10">
+            <div className="aspect-[4/5] bg-gradient-to-br from-slate2 to-ink">
+              <img src={g.imageUrl} alt={g.title} className="h-full w-full object-cover" loading="lazy" />
+            </div>
+            <figcaption className="bg-coal p-4">
+              <p className="font-display text-lg">{g.title}</p>
+              <p className="text-xs text-muted">{g.barberName} · {g.styleTag}</p>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
