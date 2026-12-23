@@ -6,47 +6,123 @@ import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger);
 
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function useSmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
-    lenis.on('scroll', ScrollTrigger.update);
+    if (reducedMotion()) return;
+    const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, smoothWheel: true });
+    const onScroll = () => ScrollTrigger.update();
+    lenis.on('scroll', onScroll);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
+    const refresh = () => ScrollTrigger.refresh();
+    window.addEventListener('load', refresh);
+    document.fonts?.ready.then(refresh).catch(() => undefined);
     return () => {
+      window.removeEventListener('load', refresh);
       gsap.ticker.remove(tick);
       lenis.destroy();
     };
   }, []);
 }
 
-export function Reveal({ children, delay = 0, className = '' }: { children: ReactNode; delay?: number; className?: string }) {
+type RevealProps = { children: ReactNode; className?: string; delay?: number; start?: string };
+
+export function Reveal({ children, className = '', delay = 0, start = 'top 85%' }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || reducedMotion()) return;
+    const targets = el.querySelectorAll('.line > span');
+    const nodes: Element[] = targets.length > 0 ? Array.from(targets) : [el];
     const tween = gsap.fromTo(
-      el.querySelectorAll('.line > span'),
-      { yPercent: 110 },
-      { yPercent: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay, immediateRender: false, scrollTrigger: { trigger: el, start: 'top 88%', once: true } },
+      nodes,
+      { yPercent: targets.length > 0 ? 110 : 0, y: targets.length > 0 ? 0 : 48, autoAlpha: targets.length > 0 ? 1 : 0 },
+      { yPercent: 0, y: 0, autoAlpha: 1, duration: 1.1, ease: 'expo.out', stagger: 0.09, delay, scrollTrigger: { trigger: el, start, once: true } },
     );
     return () => { tween.scrollTrigger?.kill(); tween.kill(); };
-  }, [delay]);
+  }, [delay, start]);
   return <div ref={ref} className={className}>{children}</div>;
+}
+
+export function Stagger({ children, className = '', y = 60, start = 'top 82%' }: { children: ReactNode; className?: string; y?: number; start?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return;
+    const items = el.children;
+    if (!items.length) return;
+    const tween = gsap.fromTo(items, { y, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: el, start, once: true } });
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); };
+  }, [y, start]);
+  return <div ref={ref} className={className}>{children}</div>;
+}
+
+export function Parallax({ children, speed = 0.18, className = '' }: { children: ReactNode; speed?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return;
+    const tween = gsap.fromTo(el, { yPercent: -speed * 50 }, {
+      yPercent: speed * 50, ease: 'none',
+      scrollTrigger: { trigger: el.parentElement ?? el, start: 'top bottom', end: 'bottom top', scrub: true },
+    });
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); };
+  }, [speed]);
+  return <div ref={ref} className={className}>{children}</div>;
+}
+
+export function Counter({ to, decimals = 0, suffix = '', prefix = '', className = '' }: { to: number; decimals?: number; suffix?: string; prefix?: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const render = (v: number) => { el.textContent = prefix + v.toFixed(decimals) + suffix; };
+    if (reducedMotion()) { render(to); return; }
+    const state = { value: 0 };
+    const tween = gsap.to(state, { value: to, duration: 1.8, ease: 'power2.out', onUpdate: () => render(state.value), scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); };
+  }, [to, decimals, prefix, suffix]);
+  return <span ref={ref} className={className}>{prefix + (0).toFixed(decimals) + suffix}</span>;
+}
+
+export function HorizontalScroll({ children, className = '', trackClassName = '' }: { children: ReactNode; className?: string; trackClassName?: string }) {
+  const section = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sectionEl = section.current;
+    const trackEl = track.current;
+    if (!sectionEl || !trackEl || reducedMotion()) return;
+    const getDistance = () => Math.max(0, trackEl.scrollWidth - window.innerWidth + 40);
+    const tween = gsap.to(trackEl, {
+      x: () => -getDistance(),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: sectionEl, start: 'top top', end: () => '+' + (getDistance() + window.innerHeight * 0.3),
+        pin: true, scrub: 0.8, invalidateOnRefresh: true, anticipatePin: 1,
+      },
+    });
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); gsap.set(trackEl, { x: 0 }); };
+  }, []);
+  return (
+    <div ref={section} className={className}>
+      <div ref={track} className={trackClassName}>{children}</div>
+    </div>
+  );
 }
 
 export function Magnetic({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (!el || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || reducedMotion()) return;
     const move = (e: MouseEvent) => {
       const rect = el.getBoundingClientRect();
-      gsap.to(el, { x: (e.clientX - rect.left - rect.width / 2) * 0.18, y: (e.clientY - rect.top - rect.height / 2) * 0.18, duration: 0.4 });
+      gsap.to(el, { x: (e.clientX - rect.left - rect.width / 2) * 0.22, y: (e.clientY - rect.top - rect.height / 2) * 0.22, duration: 0.4 });
     };
-    const leave = () => gsap.to(el, { x: 0, y: 0, duration: 0.5, ease: 'expo.out' });
+    const leave = () => gsap.to(el, { x: 0, y: 0, duration: 0.6, ease: 'expo.out' });
     el.addEventListener('mousemove', move);
     el.addEventListener('mouseleave', leave);
     return () => { el.removeEventListener('mousemove', move); el.removeEventListener('mouseleave', leave); };
@@ -56,7 +132,7 @@ export function Magnetic({ children, className = '' }: { children: ReactNode; cl
 
 export function Cursor() {
   useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || reducedMotion()) return;
     const dot = document.createElement('div');
     const ring = document.createElement('div');
     dot.className = 'cursor-dot';
@@ -77,14 +153,15 @@ export function PageTransition() {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) { window.scrollTo(0, 0); return; }
     const wipe = document.createElement('div');
     wipe.className = 'wipe';
     wipe.style.visibility = 'visible';
     document.body.appendChild(wipe);
-    gsap.fromTo(wipe, { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(150% at 50% 50%)', duration: 0.6, ease: 'expo.inOut' })
-      .then(() => gsap.to(wipe, { autoAlpha: 0, duration: 0.3, onComplete: () => wipe.remove() }));
+    gsap.fromTo(wipe, { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(150% at 50% 50%)', duration: 0.65, ease: 'expo.inOut' })
+      .then(() => gsap.to(wipe, { autoAlpha: 0, duration: 0.35, onComplete: () => wipe.remove() }));
     window.scrollTo(0, 0);
+    ScrollTrigger.refresh();
   }, [location.pathname]);
   return null;
 }
