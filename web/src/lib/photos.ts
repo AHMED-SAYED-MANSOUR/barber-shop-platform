@@ -20,9 +20,22 @@ export type PhotoSize = 'full' | 'small';
 export const photo = (tag: string | null, size: PhotoSize = 'full') =>
   `/img/${tag && known.has(tag) ? tag : 'crop'}${size === 'small' ? '-sm' : ''}.jpg`;
 
+// Gallery rows were seeded with a /gallery/<name>.jpg path. Those files ship in
+// the repo too, and this keeps the name-to-photo link explicit if one is renamed.
+const galleryFile: Record<string, string> = {
+  'crop.jpg': 'crop',
+  'fade.jpg': 'fade',
+  'side-part.jpg': 'classic',
+  'beard.jpg': 'beard',
+  'buzz.jpg': 'buzz',
+  'curly.jpg': 'curly',
+};
+
 const resolve = (imageUrl: string | null, styleTag: string | null, size: PhotoSize) => {
   if (!imageUrl) return photo(styleTag, size);
-  // A path of ours (or one the shop uploaded itself) is used as given.
+  const galleryName = imageUrl.match(/^\/gallery\/([^/?#]+)$/)?.[1];
+  if (galleryName) return photo(galleryFile[galleryName] ?? styleTag, size);
+  // Any other path of ours, or one the shop uploaded itself, is used as given.
   if (!/^https?:\/\//i.test(imageUrl)) return imageUrl;
   const id = imageUrl.match(/photo-[0-9a-f]+-[0-9a-f]+/i)?.[0];
   const tag = id ? unsplashId[id] : undefined;
