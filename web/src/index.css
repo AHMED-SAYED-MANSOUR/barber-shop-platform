@@ -39,6 +39,7 @@ body {
 .field { @apply w-full rounded-xl border border-cream/10 bg-coal/80 px-4 py-3 text-cream placeholder:text-muted/60 outline-none transition focus:border-brass/70; }
 
 .card { @apply rounded-2xl border border-cream/10 bg-coal/70 p-6; }
+.card-flush { @apply rounded-2xl border border-cream/10 bg-coal/70; }
 
 .marquee-track { display: flex; gap: 3rem; width: max-content; animation: marquee 26s linear infinite; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

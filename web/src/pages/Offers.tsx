@@ -14,7 +14,7 @@ export function Offers() {
       {isLoading && <Card>Loading…</Card>}
       <div className="grid gap-4 md:grid-cols-2">
         {data?.offers.map((o) => (
-          <Card key={o.id} className="flex flex-col overflow-hidden p-0">
+          <div key={o.id} className="card-flush flex flex-col overflow-hidden">
             <div className="relative aspect-[16/7] w-full overflow-hidden bg-coal">
               <img src={offerPhoto(o.code)} alt={o.titleEn} loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_40%] opacity-80" />
               <div className="absolute inset-0 bg-gradient-to-t from-coal via-coal/40 to-transparent" />
@@ -32,7 +32,7 @@ export function Offers() {
               <Link to={`/book?offer=${o.code}`} className="btn btn-primary px-4 py-2 text-sm">Use this offer</Link>
             </div>
             </div>
-          </Card>
+          </div>
         ))}
       </div>
     </section>
