@@ -12,6 +12,27 @@ function isoDate(d: Date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
 
+
+/** The booking in progress, kept while the customer signs in and comes back. */
+type Draft = { step: number; serviceSlug: string | null; date: string; startsAt: string | null; offerCode: string; notes: string; redeemPoints: number };
+const DRAFT_KEY = 'fb.booking-draft';
+
+function readDraft(): Draft | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Draft;
+    if (!parsed || typeof parsed !== 'object' || !parsed.date) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function clearDraft() {
+  try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage can be blocked */ }
+}
+
 export function Book() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -20,26 +41,43 @@ export function Book() {
 
   const steps = [t('book.step.service'), t('book.step.time'), t('book.step.confirm')];
 
-  const initialStep = params.get('step') === '1' ? 1 : 0;
+  const draft = useRef<Draft | null>(readDraft());
+  const initialStep = draft.current ? draft.current.step : params.get('step') === '1' ? 1 : 0;
   const [step, setStep] = useState(initialStep);
   const [service, setService] = useState<Service | null>(null);
-  const [date, setDate] = useState(() => isoDate(new Date(Date.now() + 2 * 864e5)));
+  const [date, setDate] = useState(() => draft.current?.date ?? isoDate(new Date(Date.now() + 2 * 864e5)));
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [offerCode, setOfferCode] = useState((params.get('offer') ?? '').toUpperCase());
-  const [notes, setNotes] = useState('');
+  const [offerCode, setOfferCode] = useState(draft.current?.offerCode ?? (params.get('offer') ?? '').toUpperCase());
+  const [notes, setNotes] = useState(draft.current?.notes ?? '');
   const [created, setCreated] = useState<Booking | null>(null);
-  const [redeemPoints, setRedeemPoints] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(draft.current?.redeemPoints ?? 0);
 
   const services = useQuery({ queryKey: ['services'], queryFn: () => api.get<{ services: Service[] }>('/services') });
 
-  const preselect = params.get('service');
+  const preselect = params.get('service') ?? draft.current?.serviceSlug ?? null;
   const chosen = useMemo(() => service ?? services.data?.services.find((s) => s.slug === preselect) ?? null, [service, services.data, preselect]);
+
+  // Keep the draft up to date so signing in and coming back finds the same visit.
+  useEffect(() => {
+    if (created) return;
+    const next: Draft = { step, serviceSlug: chosen?.slug ?? null, date, startsAt: slot?.startsAt ?? null, offerCode, notes, redeemPoints };
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(next)); } catch { /* storage can be blocked */ }
+  }, [step, chosen?.slug, date, slot?.startsAt, offerCode, notes, redeemPoints, created]);
+
 
   const availability = useQuery({
     queryKey: ['availability', chosen?.slug, date],
     queryFn: () => api.get<{ slots: Slot[]; closed: boolean; reason: string | null }>(`/availability?date=${date}&serviceSlug=${chosen!.slug}`),
     enabled: Boolean(chosen) && step === 1,
   });
+
+  // Once the day's openings arrive, put the customer back on the time they picked.
+  useEffect(() => {
+    const wanted = draft.current?.startsAt;
+    if (!wanted || slot) return;
+    const match = availability.data?.slots.find((s) => s.startsAt === wanted && s.available);
+    if (match) setSlot(match);
+  }, [availability.data, slot]);
 
   const loyalty = useQuery({
     queryKey: ['loyalty'],
@@ -90,7 +128,7 @@ export function Book() {
         notes: notes.trim() || undefined,
         redeemPoints: redeemPoints > 0 ? redeemPoints : undefined,
       }),
-    onSuccess: (res) => { setCreated(res.booking); setStep(2); },
+    onSuccess: (res) => { setCreated(res.booking); setStep(2); clearDraft(); },
   });
 
   const dates = Array.from({ length: 10 }, (_, i) => new Date(Date.now() + (i + 1) * 864e5));
@@ -118,7 +156,7 @@ export function Book() {
           ) : null}
           <div className="mt-8 flex justify-center gap-3">
             <Button onClick={() => navigate('/account')}>{t('book.myBookings')}</Button>
-            <Button variant="ghost" onClick={() => { setCreated(null); setStep(0); setSlot(null); }}>{t('book.bookAnother')}</Button>
+            <Button variant="ghost" onClick={() => { setCreated(null); setStep(0); setSlot(null); clearDraft(); }}>{t('book.bookAnother')}</Button>
           </div>
         </Card>
       </section>
