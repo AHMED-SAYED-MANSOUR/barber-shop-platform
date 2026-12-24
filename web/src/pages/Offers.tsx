@@ -4,6 +4,7 @@ import { api, type Offer } from '../lib/api';
 import { formatDate, formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
 import { Badge, Card, SectionTitle } from '../components/ui';
+import { Stagger } from '../components/motion';
 import { offerPhoto } from '../lib/photos';
 import { Photo } from '../components/Photo';
 
@@ -15,7 +16,7 @@ export function Offers() {
     <section className="mx-auto max-w-6xl px-5 pb-24 pt-32">
       <SectionTitle kicker={t('offers.kicker')} title={t('offers.title')} lead={t('offers.lead')} />
       {isLoading && <Card>{t('offers.loading')}</Card>}
-      <div className="grid gap-4 md:grid-cols-2">
+      <Stagger className="grid gap-4 md:grid-cols-2">
         {data?.offers.map((o) => (
           <div key={o.id} className="card-flush flex flex-col overflow-hidden">
             <div className="relative aspect-[16/7] w-full overflow-hidden bg-coal">
@@ -36,7 +37,7 @@ export function Offers() {
             </div>
           </div>
         ))}
-      </div>
+      </Stagger>
     </section>
   );
 }

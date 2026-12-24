@@ -1,7 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { SiteHeader } from './components/SiteHeader';
 import { SiteFooter } from './components/SiteFooter';
-import { Cursor, PageTransition, useSmoothScroll } from './components/motion';
+import { Cursor, PageTransition, ScrollProgress, useSmoothScroll } from './components/motion';
 import { Home } from './pages/Home';
 import { Services } from './pages/Services';
 import { Offers } from './pages/Offers';
@@ -30,6 +30,7 @@ export default function App() {
   useSmoothScroll();
   return (
     <div className="grain min-h-screen">
+      <ScrollProgress />
       <Cursor />
       <PageTransition />
       <SiteHeader />

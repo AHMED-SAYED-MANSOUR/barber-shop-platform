@@ -4,6 +4,7 @@ import { api, type Service } from '../lib/api';
 import { formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
 import { Card, SectionTitle } from '../components/ui';
+import { Stagger } from '../components/motion';
 import { servicePhoto } from '../lib/photos';
 import { Photo } from '../components/Photo';
 
@@ -16,7 +17,7 @@ export function Services() {
       <SectionTitle kicker={t('services.kicker')} title={t('services.title')} lead={t('services.lead')} />
       {isLoading && <Card>{t('services.loading')}</Card>}
       {isError && <Card>{t('services.error')}</Card>}
-      <div className="divide-y divide-cream/10">
+      <Stagger className="divide-y divide-cream/10">
         {data?.services.map((s) => {
           const src = servicePhoto(s.imageUrl, s.slug, 'small');
           return (
@@ -44,7 +45,7 @@ export function Services() {
             </div>
           );
         })}
-      </div>
+      </Stagger>
     </section>
   );
 }

@@ -177,6 +177,33 @@ export function useDragScroll<T extends HTMLElement>() {
   return ref;
 }
 
+/** A hairline of gold that fills as the page is read. */
+export function ScrollProgress() {
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      el.style.transform = `scaleX(${ratio})`;
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    paint();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return <div ref={bar} aria-hidden className="scroll-progress" />;
+}
+
 export function Magnetic({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {

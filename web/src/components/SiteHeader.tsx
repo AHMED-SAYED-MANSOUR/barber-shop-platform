@@ -54,7 +54,7 @@ export function SiteHeader() {
             <NavLink
               key={l.to}
               to={l.to}
-              className={({ isActive }) => cn('rounded-full px-4 py-2 text-sm transition', isActive ? 'bg-brass text-ink' : 'text-cream/80 hover:text-brasslight')}
+              className={({ isActive }) => cn('nav-link rounded-full px-4 py-2 text-sm transition', isActive ? 'bg-brass text-ink' : 'text-cream/80 hover:text-brasslight')}
             >
               {t(l.key)}
             </NavLink>

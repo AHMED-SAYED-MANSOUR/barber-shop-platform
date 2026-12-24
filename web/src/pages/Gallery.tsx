@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type GalleryItem } from '../lib/api';
 import { SectionTitle } from '../components/ui';
+import { Stagger } from '../components/motion';
 import { resolvePhoto } from '../lib/photos';
 import { useLang } from '../lib/i18n';
 import { Photo } from '../components/Photo';
@@ -12,7 +13,7 @@ export function Gallery() {
   return (
     <section className="mx-auto max-w-6xl px-5 pb-24 pt-32">
       <SectionTitle kicker={t('gallery.kicker')} title={t('gallery.title')} lead={t('gallery.lead')} />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+      <Stagger className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {data?.items.map((g) => (
           <figure key={g.id} className="flex flex-col overflow-hidden rounded-2xl border border-cream/10 bg-coal">
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-br from-slate2 to-ink">
@@ -28,7 +29,7 @@ export function Gallery() {
             </figcaption>
           </figure>
         ))}
-      </div>
+      </Stagger>
     </section>
   );
 }
