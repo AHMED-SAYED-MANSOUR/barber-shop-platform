@@ -46,7 +46,10 @@ export function Book() {
   const [step, setStep] = useState(initialStep);
   const [service, setService] = useState<Service | null>(null);
   const [date, setDate] = useState(() => draft.current?.date ?? isoDate(new Date(Date.now() + 2 * 864e5)));
-  const [slot, setSlot] = useState<Slot | null>(null);
+  // A customer who signed in mid-booking comes back to the slot they had picked.
+  const [slot, setSlot] = useState<Slot | null>(() =>
+    draft.current?.startsAt ? { startsAt: draft.current.startsAt, label: '', available: true } : null,
+  );
   const [offerCode, setOfferCode] = useState(draft.current?.offerCode ?? (params.get('offer') ?? '').toUpperCase());
   const [notes, setNotes] = useState(draft.current?.notes ?? '');
   const [created, setCreated] = useState<Booking | null>(null);
@@ -71,13 +74,6 @@ export function Book() {
     enabled: Boolean(chosen) && step === 1,
   });
 
-  // Once the day's openings arrive, put the customer back on the time they picked.
-  useEffect(() => {
-    const wanted = draft.current?.startsAt;
-    if (!wanted || slot) return;
-    const match = availability.data?.slots.find((s) => s.startsAt === wanted && s.available);
-    if (match) setSlot(match);
-  }, [availability.data, slot]);
 
   const loyalty = useQuery({
     queryKey: ['loyalty'],
