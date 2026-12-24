@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, MapPin, Scissors, Star } from 'lucide-react';
@@ -15,6 +16,14 @@ export function Home() {
   const gallery = useQuery({ queryKey: ['gallery'], queryFn: () => api.get<{ items: GalleryItem[] }>('/gallery') });
   const { t, lang, pick } = useLang();
   const stripRef = useDragScroll<HTMLDivElement>();
+
+  // The strip arrives empty and fills with photos a moment later. Snap points
+  // recalculating on that growth could leave it parked at the far end, so put it
+  // back at the first card whenever the photos or the reading direction change.
+  useEffect(() => {
+    const el = stripRef.current;
+    if (el) el.scrollLeft = 0;
+  }, [gallery.data?.items?.length, lang, stripRef]);
 
   const marquee = (services.data?.services ?? []).map((s) => pick(s.nameEn, s.nameAr));
 
@@ -104,7 +113,7 @@ export function Home() {
         </div>
         <div
           ref={stripRef}
-          className="hstrip flex cursor-grab snap-x snap-mandatory gap-6 overflow-x-auto px-5 pb-6 active:cursor-grabbing"
+          className="hstrip flex cursor-grab snap-x gap-6 overflow-x-auto px-5 pb-6 active:cursor-grabbing"
           role="region"
           aria-label={t('home.chairTitle')}
         >
