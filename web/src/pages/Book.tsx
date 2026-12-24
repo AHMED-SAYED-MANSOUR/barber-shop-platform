@@ -47,9 +47,12 @@ export function Book() {
   const [service, setService] = useState<Service | null>(null);
   const [date, setDate] = useState(() => draft.current?.date ?? isoDate(new Date(Date.now() + 2 * 864e5)));
   // A customer who signed in mid-booking comes back to the slot they had picked.
-  const [slot, setSlot] = useState<Slot | null>(() =>
-    draft.current?.startsAt ? { startsAt: draft.current.startsAt, label: '', available: true } : null,
-  );
+  const [slot, setSlot] = useState<Slot | null>(() => {
+    const at = draft.current?.startsAt;
+    if (!at) return null;
+    const label = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(at));
+    return { startsAt: at, label, available: true };
+  });
   const [offerCode, setOfferCode] = useState(draft.current?.offerCode ?? (params.get('offer') ?? '').toUpperCase());
   const [notes, setNotes] = useState(draft.current?.notes ?? '');
   const [created, setCreated] = useState<Booking | null>(null);
