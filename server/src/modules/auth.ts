@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler, validate } from '../lib/validate.js';
-import { conflict, unauthorized } from '../lib/errors.js';
+import { badRequest, conflict, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
 import { hashToken, newFamilyId, newRefreshToken, signAccessToken } from '../lib/tokens.js';
 import { config } from '../config.js';
@@ -179,3 +179,86 @@ authRouter.get(
     res.json({ user: { ...user, upcomingBookings: upcoming } });
   }),
 );
+
+/* ------------------------------------------------------------ Google sign-in */
+
+const googleReady = () => Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET);
+const googleRedirect = () => config.GOOGLE_REDIRECT_URI ?? `${config.APP_ORIGIN}/api/auth/google/callback`;
+const STATE_COOKIE = 'barber_oauth_state';
+
+authRouter.get('/providers', (_req, res) => {
+  res.json({ google: googleReady() });
+});
+
+authRouter.get('/google', (req, res) => {
+  if (!googleReady()) {
+    throw badRequest('Google sign-in is not configured on this server yet');
+  }
+  const state = newRefreshToken().token;
+  res.cookie(STATE_COOKIE, state, { httpOnly: true, sameSite: 'lax', secure: config.isProd, path: '/api/auth', maxAge: 10 * 60_000 });
+  const params = new URLSearchParams({
+    client_id: config.GOOGLE_CLIENT_ID!,
+    redirect_uri: googleRedirect(),
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    prompt: 'select_account',
+  });
+  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+authRouter.get(
+  '/google/callback',
+  asyncHandler(async (req, res) => {
+    if (!googleReady()) throw badRequest('Google sign-in is not configured on this server yet');
+    const { code, state, error } = req.query as { code?: string; state?: string; error?: string };
+    const expected = req.cookies?.[STATE_COOKIE];
+    res.clearCookie(STATE_COOKIE, { path: '/api/auth' });
+    if (error) throw badRequest(`Google said no: ${error}`);
+    if (!code || !state || !expected || state !== expected) throw badRequest('That sign-in link has expired. Try again.');
+
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: config.GOOGLE_CLIENT_ID!,
+        client_secret: config.GOOGLE_CLIENT_SECRET!,
+        redirect_uri: googleRedirect(),
+        grant_type: 'authorization_code',
+      }),
+    });
+    if (!tokenRes.ok) throw badRequest('Google would not complete the sign-in. Try again.');
+    const tokens = (await tokenRes.json()) as { id_token?: string };
+    const claims = tokens.id_token ? decodeIdToken(tokens.id_token) : null;
+    if (!claims?.email) throw badRequest('Google did not send an email address we can use');
+    if (claims.email_verified === false) throw badRequest('That Google account has no verified email');
+
+    const email = claims.email.toLowerCase();
+    const name = claims.name?.trim() || email.split('@')[0];
+    const existing = await prisma.user.findUnique({ where: { email } });
+    const user =
+      existing ??
+      (await prisma.user.create({
+        data: { name, email, passwordHash: await hashPassword(newRefreshToken().token), role: 'CUSTOMER', loyaltyPoints: 0 },
+      }));
+    if (!user.isActive) throw unauthorized('Account is not active');
+
+    const session = await issueSession(user, newFamilyId(), req);
+    await audit({ action: 'auth.login.google', entity: 'User', entityId: user.id, req });
+    res
+      .cookie(REFRESH_COOKIE, session.refreshToken, refreshCookieOptions(session.expiresAt))
+      .redirect(`${config.APP_ORIGIN}/account?welcome=google`);
+  }),
+);
+
+/** The id_token comes straight from Google's token endpoint over TLS, so reading its payload is enough here. */
+function decodeIdToken(idToken: string): { email?: string; email_verified?: boolean; name?: string } | null {
+  const part = idToken.split('.')[1];
+  if (!part) return null;
+  try {
+    return JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as { email?: string; email_verified?: boolean; name?: string };
+  } catch {
+    return null;
+  }
+}

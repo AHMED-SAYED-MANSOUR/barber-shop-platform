@@ -39,6 +39,8 @@ export async function refresh() {
   }
 }
 
+export type AuthProviders = { google: boolean };
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),

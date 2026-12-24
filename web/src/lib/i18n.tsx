@@ -286,6 +286,7 @@ const dict: Record<string, Entry> = {
   'play.shuffle': { en: 'Shuffle', ar: 'خلط' },
   'play.pairs': { en: 'Find the {count} pairs. Fewer moves wins.', ar: 'لاقي ال{count} أزواج. أقل حركات تفوز.' },
   'play.won': { en: 'All six found in {moves} moves.', ar: 'لقيت الستة كلهم في {moves} حركة.' },
+  'auth.google': { en: 'Continue with Google', ar: 'كمّل بحساب جوجل' },
   'auth.confirmPlaceholder': { en: 'Repeat the password', ar: 'اكتب الباسورد تاني' },
   'auth.passwordsDiffer': { en: 'The two passwords do not match.', ar: 'الباسوردين مش زي بعض.' },
   'sheet.bookService': { en: 'Book this service', ar: 'احجز الخدمة دي' },

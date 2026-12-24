@@ -52,3 +52,24 @@ describe('admin session handling', () => {
     }
   });
 });
+
+describe('Google sign-in', () => {
+  it('says plainly whether Google sign-in is configured', async () => {
+    const res = await request(app).get('/api/auth/providers');
+    expect(res.status).toBe(200);
+    // The test environment has no Google client, so the app must say so rather than
+    // offer a button that cannot work.
+    expect(res.body).toEqual({ google: false });
+  });
+
+  it('refuses to start a Google sign-in when no client is configured', async () => {
+    const res = await request(app).get('/api/auth/google');
+    expect(res.status).toBe(400);
+    expect(String(res.body.error.message)).toContain('not configured');
+  });
+
+  it('rejects a callback whose state does not match the cookie', async () => {
+    const res = await request(app).get('/api/auth/google/callback?code=abc&state=forged');
+    expect(res.status).toBe(400);
+  });
+});
