@@ -10,6 +10,7 @@ import { Photo } from '../components/Photo';
 import { Counter, Magnetic, MaskIn, Parallax, Reveal, Stagger, useDragScroll } from '../components/motion';
 import { Badge, Card, SectionTitle } from '../components/ui';
 import { Lightbox, Sheet, type LightboxItem } from '../components/Overlay';
+import { HeroVideo } from '../components/HeroVideo';
 
 export function Home() {
   const services = useQuery({ queryKey: ['services'], queryFn: () => api.get<{ services: Service[] }>('/services') });
@@ -33,13 +34,8 @@ export function Home() {
 
   return (
     <div>
-      <section className="relative flex min-h-[92vh] items-center overflow-hidden px-5 pt-28">
-        <Parallax speed={0.5} className="pointer-events-none absolute -right-32 top-10 h-[520px] w-[520px]">
-          <div className="h-full w-full rounded-full bg-brass/20 blur-[120px]" />
-        </Parallax>
-        <Parallax speed={-0.25} className="pointer-events-none absolute -left-40 bottom-0 h-[380px] w-[380px]">
-          <div className="h-full w-full rounded-full bg-[#6E5AA8]/20 blur-[100px]" />
-        </Parallax>
+      <section className="relative flex min-h-screen items-center overflow-hidden px-5 pb-20 pt-28">
+        <HeroVideo />
 
         <div className="relative mx-auto w-full max-w-6xl">
           <Reveal><Badge>{t('home.badge')}</Badge></Reveal>
@@ -63,6 +59,7 @@ export function Home() {
             <div><Star size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl"><Counter to={4.8} decimals={1} lang={lang} /></dt><dd className="text-muted">{t('home.rating')}</dd></div>
             <div><MapPin size={18} className="mb-2 text-brass" /><dt className="font-display text-2xl">{pick('Nasr City', 'مدينة نصر')}</dt><dd className="text-muted">{t('home.city')}</dd></div>
           </dl>
+          <p className="mt-6 text-[10px] uppercase tracking-[0.18em] text-muted/60">{t('hero.credit')}</p>
         </div>
       </section>
 
