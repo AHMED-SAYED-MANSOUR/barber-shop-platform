@@ -36,19 +36,19 @@ export function SiteHeader() {
     <button
       type="button"
       onClick={toggle}
-      className="glass flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-cream/80 transition hover:text-brasslight"
+      className="glass flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-sm text-cream/80 transition hover:text-brasslight sm:px-3"
       aria-label={t('nav.switchLanguage')}
       title={t('nav.switchLanguage')}
     >
       <Languages size={16} />
-      <span className={lang === 'ar' ? '' : 'font-arabic'}>{t('nav.language')}</span>
+      <span className={cn('hidden sm:inline', lang === 'ar' ? '' : 'font-arabic')}>{t('nav.language')}</span>
     </button>
   );
 
   return (
     <header className={cn('fixed inset-x-0 top-0 z-50 transition-transform duration-500', hidden && '-translate-y-full')}>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
-        <Link to="/" className="font-display text-lg tracking-tight">FADE <span className="text-brass">&amp;</span> BLADE</Link>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-3 sm:px-5">
+        <Link to="/" className="whitespace-nowrap font-display text-base tracking-tight sm:text-lg">FADE <span className="text-brass">&amp;</span> BLADE</Link>
         <nav className="glass hidden items-center gap-1 rounded-full px-2 py-1 md:flex">
           {links.map((l) => (
             <NavLink
@@ -60,14 +60,14 @@ export function SiteHeader() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {languageButton}
           {user ? (
-            <Link to="/account" className="btn btn-ghost px-4 py-2 text-sm">{user.name.split(' ')[0]}</Link>
+            <Link to="/account" className="btn btn-ghost max-w-28 truncate whitespace-nowrap px-3 py-2 text-sm sm:px-4">{user.name.split(' ')[0]}</Link>
           ) : (
-            <Link to="/login" className="btn btn-ghost hidden px-4 py-2 text-sm sm:inline-flex">{t('nav.signin')}</Link>
+            <Link to="/login" className="btn btn-ghost whitespace-nowrap px-3 py-2 text-sm sm:px-4">{t('nav.signin')}</Link>
           )}
-          <button className="glass rounded-full p-2 md:hidden" onClick={() => setOpen((v) => !v)} aria-label={t('nav.menu')}>
+          <button className="glass shrink-0 rounded-full p-2 md:hidden" onClick={() => setOpen((v) => !v)} aria-label={t('nav.menu')}>
             {open ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
