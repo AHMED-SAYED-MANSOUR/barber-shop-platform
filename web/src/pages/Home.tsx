@@ -113,7 +113,7 @@ export function Home() {
         </div>
         <div
           ref={stripRef}
-          className="hstrip flex cursor-grab snap-x gap-6 overflow-x-auto px-5 pb-6 active:cursor-grabbing"
+          className="hstrip flex cursor-grab gap-6 overflow-x-auto px-5 pb-6 active:cursor-grabbing"
           role="region"
           aria-label={t('home.chairTitle')}
         >

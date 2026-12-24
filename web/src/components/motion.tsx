@@ -131,12 +131,11 @@ export function useDragScroll<T extends HTMLElement>() {
     let suppress = false;
 
     const onDown = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return; // the browser's own touch scrolling is better
+      if (e.pointerType === 'touch' || e.button !== 0) return; // touch keeps the browser's own scrolling
       down = true;
       moved = 0;
       startX = e.clientX;
       startLeft = el.scrollLeft;
-      el.setPointerCapture?.(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
       if (!down) return;
@@ -147,31 +146,31 @@ export function useDragScroll<T extends HTMLElement>() {
         e.preventDefault();
       }
     };
-    const onUp = (e: PointerEvent) => {
+    const onUp = () => {
       if (!down) return;
       down = false;
-      el.releasePointerCapture?.(e.pointerId);
       if (moved > 6) {
         suppress = true;
-        setTimeout(() => { suppress = false; }, 0);
+        setTimeout(() => { suppress = false; }, 50);
       }
     };
     const onClick = (e: MouseEvent) => {
       if (!suppress) return;
       e.preventDefault();
       e.stopPropagation();
+      suppress = false;
     };
 
     el.addEventListener('pointerdown', onDown);
-    el.addEventListener('pointermove', onMove);
-    el.addEventListener('pointerup', onUp);
-    el.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     el.addEventListener('click', onClick, true);
     return () => {
       el.removeEventListener('pointerdown', onDown);
-      el.removeEventListener('pointermove', onMove);
-      el.removeEventListener('pointerup', onUp);
-      el.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       el.removeEventListener('click', onClick, true);
     };
   }, []);
