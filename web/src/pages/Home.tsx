@@ -6,7 +6,7 @@ import { digits, formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
 import { photo, resolvePhoto } from '../lib/photos';
 import { Photo } from '../components/Photo';
-import { Counter, HorizontalScroll, Magnetic, MaskIn, Parallax, Reveal, Stagger } from '../components/motion';
+import { Counter, Magnetic, MaskIn, Parallax, Reveal, Stagger, useDragScroll } from '../components/motion';
 import { Badge, Card, SectionTitle } from '../components/ui';
 
 export function Home() {
@@ -14,6 +14,7 @@ export function Home() {
   const offers = useQuery({ queryKey: ['offers'], queryFn: () => api.get<{ offers: Offer[] }>('/offers') });
   const gallery = useQuery({ queryKey: ['gallery'], queryFn: () => api.get<{ items: GalleryItem[] }>('/gallery') });
   const { t, lang, pick } = useLang();
+  const stripRef = useDragScroll<HTMLDivElement>();
 
   const marquee = (services.data?.services ?? []).map((s) => pick(s.nameEn, s.nameAr));
 
@@ -101,9 +102,18 @@ export function Home() {
         <div className="mx-auto max-w-6xl px-5 pb-10 pt-4">
           <SectionTitle kicker={t('home.chairKicker')} title={t('home.chairTitle')} lead={t('home.chairLead')} />
         </div>
-        <HorizontalScroll className="overflow-hidden" trackClassName="flex gap-6 px-5 will-change-transform">
+        <div
+          ref={stripRef}
+          className="hstrip flex cursor-grab snap-x snap-mandatory gap-6 overflow-x-auto px-5 pb-6 active:cursor-grabbing"
+          role="region"
+          aria-label={t('home.chairTitle')}
+        >
           {(gallery.data?.items ?? []).map((g, i) => (
-            <figure key={g.id} className="group relative h-[62vh] w-[78vw] shrink-0 overflow-hidden rounded-3xl border border-cream/10 bg-coal sm:w-[46vw] lg:w-[32vw]">
+            <Link
+              key={g.id}
+              to="/gallery"
+              className="group relative h-[62vh] w-[78vw] shrink-0 snap-start overflow-hidden rounded-3xl border border-cream/10 bg-coal sm:w-[46vw] lg:w-[32vw]"
+            >
               <MaskIn className="h-full w-full"><Photo src={resolvePhoto(g.imageUrl, g.styleTag)} alt={pick(g.title, g.titleAr ?? g.title)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-[1.04] group-hover:opacity-100" /></MaskIn>
               <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" />
               <figcaption className="absolute inset-x-0 bottom-0 p-6">
@@ -111,12 +121,12 @@ export function Home() {
                 <p className="mt-2 font-display text-3xl">{pick(g.title, g.titleAr ?? g.title)}</p>
                 <p className="text-sm text-muted">{g.barberName}</p>
               </figcaption>
-            </figure>
+            </Link>
           ))}
-          <div className="flex h-[62vh] w-[70vw] shrink-0 items-center sm:w-[36vw]">
+          <div className="flex h-[62vh] w-[70vw] shrink-0 snap-start items-center sm:w-[36vw]">
             <Link to="/gallery" className="btn btn-ghost">{t('home.portfolio')} <ArrowRight size={18} className="rtl-flip" /></Link>
           </div>
-        </HorizontalScroll>
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-5 py-28">

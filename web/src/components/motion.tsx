@@ -114,6 +114,70 @@ export function HorizontalScroll({ children, className = '', trackClassName = ''
   );
 }
 
+/**
+ * A real horizontal strip: the browser scrolls it with a swipe, a trackpad or
+ * the scrollbar, and a mouse drags it. Clicks that end a drag are swallowed so
+ * dragging never opens a card by accident.
+ */
+export function useDragScroll<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let down = false;
+    let startX = 0;
+    let startLeft = 0;
+    let moved = 0;
+    let suppress = false;
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return; // the browser's own touch scrolling is better
+      down = true;
+      moved = 0;
+      startX = e.clientX;
+      startLeft = el.scrollLeft;
+      el.setPointerCapture?.(e.pointerId);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      moved = Math.max(moved, Math.abs(dx));
+      if (moved > 6) {
+        el.scrollLeft = startLeft - dx;
+        e.preventDefault();
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!down) return;
+      down = false;
+      el.releasePointerCapture?.(e.pointerId);
+      if (moved > 6) {
+        suppress = true;
+        setTimeout(() => { suppress = false; }, 0);
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!suppress) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+    el.addEventListener('click', onClick, true);
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', onUp);
+      el.removeEventListener('click', onClick, true);
+    };
+  }, []);
+  return ref;
+}
+
 export function Magnetic({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
