@@ -1,14 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, MapPin, Scissors, Star } from 'lucide-react';
 import { api, type GalleryItem, type Offer, type Service } from '../lib/api';
-import { digits, formatMoney, formatNumber } from '../lib/utils';
+import { digits, formatDate, formatMoney, formatNumber } from '../lib/utils';
 import { useLang } from '../lib/i18n';
 import { photo, resolvePhoto } from '../lib/photos';
 import { Photo } from '../components/Photo';
 import { Counter, Magnetic, MaskIn, Parallax, Reveal, Stagger, useDragScroll } from '../components/motion';
 import { Badge, Card, SectionTitle } from '../components/ui';
+import { Lightbox, Sheet, type LightboxItem } from '../components/Overlay';
 
 export function Home() {
   const services = useQuery({ queryKey: ['services'], queryFn: () => api.get<{ services: Service[] }>('/services') });
@@ -16,6 +17,9 @@ export function Home() {
   const gallery = useQuery({ queryKey: ['gallery'], queryFn: () => api.get<{ items: GalleryItem[] }>('/gallery') });
   const { t, lang, pick } = useLang();
   const stripRef = useDragScroll<HTMLDivElement>();
+  const [activeService, setActiveService] = useState<Service | null>(null);
+  const [activeOffer, setActiveOffer] = useState<Offer | null>(null);
+  const [photoIndex, setPhotoIndex] = useState<number | null>(null);
 
   // The strip arrives empty and fills with photos a moment later. Snap points
   // recalculating on that growth could leave it parked at the far end, so put it
@@ -77,12 +81,14 @@ export function Home() {
         <Stagger className="grid gap-4 md:grid-cols-2">
           {services.data?.services.slice(0, 6).map((s) => (
             <Card key={s.id} className="flex items-start justify-between gap-4">
+              <button type="button" onClick={() => setActiveService(s)} className="clickable flex items-start justify-between gap-4" aria-label={pick(s.nameEn, s.nameAr)}>
               <div>
                 <p className="font-display text-xl">{pick(s.nameEn, s.nameAr)}</p>
                 <p className="mt-1 text-sm text-muted">{pick(s.descriptionEn, s.descriptionAr)}</p>
                 <p className="mt-3 text-xs uppercase tracking-[0.18em] text-muted">{formatNumber(s.durationMinutes, lang)} {t('services.minutes')} · {s.category.toLowerCase()}</p>
               </div>
               <p className="whitespace-nowrap font-display text-xl text-brass">{formatMoney(s.price, 'EGP', lang)}</p>
+              </button>
             </Card>
           ))}
           {services.isLoading && <Card>{t('home.loadingMenu')}</Card>}
@@ -96,11 +102,13 @@ export function Home() {
           <Stagger className="grid gap-4 md:grid-cols-2">
             {offers.data.offers.map((o) => (
               <Card key={o.id} className="relative overflow-hidden">
-                <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-brass/20 blur-2xl" />
-                <Badge>{o.discountType === 'PERCENT' ? `${formatNumber(Number(o.discountValue), lang)}% ${t('offers.off')}` : `${formatMoney(o.discountValue, 'EGP', lang)} ${t('offers.off')}`}</Badge>
-                <p className="mt-4 font-display text-2xl">{pick(o.titleEn, o.titleAr)}</p>
-                <p className="mt-2 text-sm text-muted">{pick(o.descriptionEn, o.descriptionAr)}</p>
-                <p className="mt-4 text-xs uppercase tracking-[0.2em] text-brass">{t('offers.code')} {o.code}</p>
+                <button type="button" onClick={() => setActiveOffer(o)} className="clickable" aria-label={pick(o.titleEn, o.titleAr)}>
+                  <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-brass/20 blur-2xl" />
+                  <Badge>{o.discountType === 'PERCENT' ? `${formatNumber(Number(o.discountValue), lang)}% ${t('offers.off')}` : `${formatMoney(o.discountValue, 'EGP', lang)} ${t('offers.off')}`}</Badge>
+                  <p className="mt-4 font-display text-2xl">{pick(o.titleEn, o.titleAr)}</p>
+                  <p className="mt-2 text-sm text-muted">{pick(o.descriptionEn, o.descriptionAr)}</p>
+                  <p className="mt-4 text-xs uppercase tracking-[0.2em] text-brass">{t('offers.code')} {o.code}</p>
+                </button>
               </Card>
             ))}
           </Stagger>
@@ -118,10 +126,12 @@ export function Home() {
           aria-label={t('home.chairTitle')}
         >
           {(gallery.data?.items ?? []).map((g, i) => (
-            <Link
+            <button
               key={g.id}
-              to="/gallery"
-              className="group relative h-[62vh] w-[78vw] shrink-0 snap-start overflow-hidden rounded-3xl border border-cream/10 bg-coal sm:w-[46vw] lg:w-[32vw]"
+              type="button"
+              onClick={() => setPhotoIndex(i)}
+              aria-label={pick(g.title, g.titleAr ?? g.title)}
+              className="group relative h-[62vh] w-[78vw] shrink-0 overflow-hidden rounded-3xl border border-cream/10 bg-coal text-start sm:w-[46vw] lg:w-[32vw]"
             >
               <MaskIn className="h-full w-full"><Photo src={resolvePhoto(g.imageUrl, g.styleTag)} alt={pick(g.title, g.titleAr ?? g.title)} loading={i < 2 ? 'eager' : 'lazy'} className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-[1.04] group-hover:opacity-100" /></MaskIn>
               <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent" />
@@ -130,7 +140,7 @@ export function Home() {
                 <p className="mt-2 font-display text-3xl">{pick(g.title, g.titleAr ?? g.title)}</p>
                 <p className="text-sm text-muted">{g.barberName}</p>
               </figcaption>
-            </Link>
+            </button>
           ))}
           <div className="flex h-[62vh] w-[70vw] shrink-0 snap-start items-center sm:w-[36vw]">
             <Link to="/gallery" className="btn btn-ghost">{t('home.portfolio')} <ArrowRight size={18} className="rtl-flip" /></Link>
@@ -149,6 +159,47 @@ export function Home() {
           </div>
         </Reveal>
       </section>
+
+      <Sheet open={Boolean(activeService)} onClose={() => setActiveService(null)} label={activeService ? pick(activeService.nameEn, activeService.nameAr) : ''}>
+        {activeService && (
+          <div>
+            <p className="text-xs uppercase tracking-[0.24em] text-brass">{t('services.kicker')}</p>
+            <h3 className="mt-2 font-display text-3xl">{pick(activeService.nameEn, activeService.nameAr)}</h3>
+            <p className="mt-3 text-sm text-muted">{pick(activeService.descriptionEn, activeService.descriptionAr)}</p>
+            <div className="mt-6 flex items-center justify-between border-t border-cream/10 pt-4 text-sm">
+              <span className="text-muted">{formatNumber(activeService.durationMinutes, lang)} {t('services.minutes')}</span>
+              <span className="font-display text-2xl text-brass">{formatMoney(activeService.price, 'EGP', lang)}</span>
+            </div>
+            <Link to="/book" className="btn btn-primary mt-6 w-full justify-center" onClick={() => setActiveService(null)}>
+              {t('sheet.bookService')} <ArrowRight size={18} className="rtl-flip" />
+            </Link>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={Boolean(activeOffer)} onClose={() => setActiveOffer(null)} label={activeOffer ? pick(activeOffer.titleEn, activeOffer.titleAr) : ''}>
+        {activeOffer && (
+          <div>
+            <p className="text-xs uppercase tracking-[0.24em] text-brass">{t('offers.kicker')}</p>
+            <h3 className="mt-2 font-display text-3xl">{pick(activeOffer.titleEn, activeOffer.titleAr)}</h3>
+            <p className="mt-3 text-sm text-muted">{pick(activeOffer.descriptionEn, activeOffer.descriptionAr)}</p>
+            <div className="mt-6 flex items-center justify-between border-t border-cream/10 pt-4 text-sm">
+              <span className="rounded-full border border-brass/40 px-3 py-1 text-xs uppercase tracking-[0.2em] text-brass">{t('offers.code')} {activeOffer.code}</span>
+              <span className="text-muted">{t('offers.ends')} {formatDate(activeOffer.endsAt, lang)}</span>
+            </div>
+            <Link to={`/book?offer=${activeOffer.code}`} className="btn btn-primary mt-6 w-full justify-center" onClick={() => setActiveOffer(null)}>
+              {t('sheet.useOffer')} <ArrowRight size={18} className="rtl-flip" />
+            </Link>
+          </div>
+        )}
+      </Sheet>
+
+      <Lightbox
+        items={(gallery.data?.items ?? []).map((g): LightboxItem => ({ src: resolvePhoto(g.imageUrl, g.styleTag), title: pick(g.title, g.titleAr ?? g.title), subtitle: g.barberName }))}
+        index={photoIndex}
+        onClose={() => setPhotoIndex(null)}
+        onIndex={setPhotoIndex}
+      />
     </div>
   );
 }

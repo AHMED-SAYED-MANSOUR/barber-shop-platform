@@ -48,16 +48,22 @@ export function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const { t, errorText } = useLang();
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const mismatch = form.confirm.length > 0 && form.confirm !== form.password;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (form.password !== form.confirm) {
+      setError(t('auth.passwordsDiffer'));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await register({ ...form, phone: form.phone || undefined });
+      await register({ name: form.name, email: form.email, phone: form.phone || undefined, password: form.password });
       navigate('/account');
     } catch (err) {
       setError(errorText(err));
@@ -74,7 +80,20 @@ export function Register() {
           <Input required placeholder={t('auth.fullName')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <Input type="email" required placeholder={t('auth.emailPlaceholder')} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} dir="ltr" />
           <Input placeholder={t('auth.phoneOptional')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} dir="ltr" />
-          <Input type="password" required minLength={8} placeholder={t('auth.passwordRule')} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} dir="ltr" />
+          <Input type="password" required minLength={8} placeholder={t('auth.passwordRule')} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} dir="ltr" autoComplete="new-password" />
+          <Input
+            type="password"
+            required
+            minLength={8}
+            placeholder={t('auth.confirmPlaceholder')}
+            value={form.confirm}
+            onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+            dir="ltr"
+            autoComplete="new-password"
+            aria-invalid={mismatch}
+            className={mismatch ? 'border-red-400/70' : undefined}
+          />
+          {mismatch && <p className="text-sm text-red-400">{t('auth.passwordsDiffer')}</p>}
           {error && <p className="text-sm text-red-400">{error}</p>}
           <Button type="submit" disabled={busy}>{busy ? t('auth.creating') : t('auth.createAccount')}</Button>
         </form>
