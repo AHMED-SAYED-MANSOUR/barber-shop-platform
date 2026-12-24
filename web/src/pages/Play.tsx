@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { Brush, Droplets, Palette, Scissors, Smile, Sparkles, User, Waves, Wind, Zap } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, type GalleryItem } from '../lib/api';
@@ -140,19 +141,21 @@ function BladeStop() {
 
 /* -------------------------------------------------------------- style match */
 
-const STYLES = [
-  { key: 'fade', label: 'Skin fade', art: '✂️' },
-  { key: 'beard', label: 'Beard sculpt', art: '🧔' },
-  { key: 'crop', label: 'Textured crop', art: '💈' },
-  { key: 'shave', label: 'Hot towel', art: '🪒' },
-  { key: 'colour', label: 'Beard colour', art: '🎨' },
-  { key: 'kids', label: 'Kids cut', art: '🧒' },
-  { key: 'buzz', label: 'Buzz cut', art: '⚡' },
-  { key: 'classic', label: 'Side part', art: '🕴️' },
-  { key: 'curly', label: 'Curly top', art: '🌀' },
+type Icon = ComponentType<{ size?: number | string; className?: string }>;
+
+const STYLES: { key: string; label: string; art: Icon }[] = [
+  { key: 'fade', label: 'Skin fade', art: Scissors },
+  { key: 'beard', label: 'Beard sculpt', art: Brush },
+  { key: 'crop', label: 'Textured crop', art: Wind },
+  { key: 'shave', label: 'Hot towel', art: Droplets },
+  { key: 'colour', label: 'Beard colour', art: Palette },
+  { key: 'kids', label: 'Kids cut', art: Smile },
+  { key: 'buzz', label: 'Buzz cut', art: Zap },
+  { key: 'classic', label: 'Side part', art: User },
+  { key: 'curly', label: 'Curly top', art: Waves },
 ];
 
-type GameCard = { id: number; key: string; label: string; art: string };
+type GameCard = { id: number; key: string; label: string; art: Icon };
 
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
@@ -230,7 +233,7 @@ function StyleMatch() {
           return (
             <button key={c.id} onClick={() => flip(c)} className={'h-24 rounded-xl border text-center transition ' + (isOpen ? 'border-brass/60 bg-brass/10' : 'border-cream/10 bg-slate2 hover:border-cream/30')} aria-label={isOpen ? c.label : t('play.hiddenCard')}>
               <span className="flex h-full flex-col items-center justify-center gap-1">
-                <span className="text-2xl">{isOpen ? c.art : '💈'}</span>
+                {isOpen ? <c.art size={22} className="text-brass" /> : <Scissors size={20} className="text-muted/60" />}
                 <span className={'text-xs ' + (isOpen ? 'text-cream' : 'text-muted')}>{isOpen ? c.label : '?'}</span>
               </span>
             </button>
@@ -325,11 +328,11 @@ function GuessTheCut() {
 
 /* ---------------------------------------------------------- repeat the tools */
 
-const TOOLS = [
-  { key: 'scissors', art: '✂️' },
-  { key: 'razor', art: '🪒' },
-  { key: 'pole', art: '💈' },
-  { key: 'towel', art: '🧖' },
+const TOOLS: { key: string; art: Icon }[] = [
+  { key: 'scissors', art: Scissors },
+  { key: 'sparkle', art: Sparkles },
+  { key: 'wind', art: Wind },
+  { key: 'towel', art: Droplets },
 ];
 
 function ToolSequence() {
@@ -406,7 +409,7 @@ function ToolSequence() {
             className={'h-20 rounded-xl border text-2xl transition ' + (lit === i ? 'border-brass bg-brass/30 scale-105' : 'border-cream/10 bg-slate2 hover:border-cream/30')}
             aria-label={tool.key}
           >
-            {tool.art}
+            <tool.art size={24} className="mx-auto text-cream/80" />
           </button>
         ))}
       </div>
