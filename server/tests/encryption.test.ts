@@ -3,6 +3,7 @@ import request from 'supertest';
 import { app, at, openDate, resetDb, seedBasics, registerUser } from './helpers.js';
 import { prisma } from '../src/db.js';
 import { blindIndex, CIPHER_PREFIX, decryptField, encryptField } from '../src/lib/field-crypto.js';
+import { sealExistingPii } from '../src/lib/pii-backfill.js';
 
 const PHONE = '+201000000009'; // the number registerUser signs up with
 
@@ -76,5 +77,21 @@ describe('field encryption', () => {
     const read = await request(app).get(`/api/bookings/${id}`).set('Authorization', `Bearer ${token}`);
     expect(read.body.booking.customerPhone).toBe('+201000000777');
     expect(read.body.booking.notes).toBe('Prefers a quiet chair');
+  });
+
+  it('seals rows that were written before the key existed', async () => {
+    const email = `legacy-${Date.now()}@example.com`;
+    await prisma.$executeRaw`INSERT INTO users (id, name, email, phone, "passwordHash", role, "loyaltyPoints", "isActive", "createdAt", "updatedAt")
+      VALUES (gen_random_uuid(), 'Legacy Row', ${email}, '+201000000321', 'x', 'CUSTOMER', 0, true, now(), now())`;
+    const before = await prisma.$queryRaw<{ phone: string }[]>`SELECT phone FROM users WHERE email = ${email}`;
+    expect(before[0].phone).toBe('+201000000321');
+
+    const result = await sealExistingPii();
+    expect(result.users).toBeGreaterThan(0);
+
+    const after = await prisma.$queryRaw<{ phone: string; phoneIndex: string | null }[]>`
+      SELECT phone, "phoneIndex" FROM users WHERE email = ${email}`;
+    expect(after[0].phone.startsWith(CIPHER_PREFIX)).toBe(true);
+    expect(after[0].phoneIndex).toBe(blindIndex('+201000000321'));
   });
 });

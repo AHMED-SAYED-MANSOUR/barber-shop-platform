@@ -18,7 +18,7 @@ export async function sealExistingPii() {
 
   const bookings = await prisma.$queryRaw<{ id: string }[]>`
     SELECT id FROM bookings
-    WHERE customerPhone NOT LIKE ${notSealed}
+    WHERE "customerPhone" NOT LIKE ${notSealed}
        OR (notes IS NOT NULL AND notes NOT LIKE ${notSealed})`;
   for (const row of bookings) {
     const current = await prisma.$queryRaw<{ customerPhone: string; notes: string | null }[]>`
