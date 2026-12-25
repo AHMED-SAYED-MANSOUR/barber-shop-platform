@@ -3,11 +3,23 @@ import { config } from './config.js';
 import { prisma } from './db.js';
 import { drainNotifications } from './modules/notifications.js';
 import { mailerConfigured } from './lib/mail.js';
+import { fieldEncryptionEnabled } from './lib/field-crypto.js';
+import { sealExistingPii } from './lib/pii-backfill.js';
 
 const app = createApp();
 const server = app.listen(config.PORT, () => {
   console.log(`[api] listening on http://localhost:${config.PORT} (${config.NODE_ENV})`);
 });
+
+if (fieldEncryptionEnabled()) {
+  void sealExistingPii()
+    .then((r) => {
+      if (!r.skipped && r.users + r.bookings + r.queue > 0) console.log('[crypto] sealed existing rows', JSON.stringify(r));
+    })
+    .catch((err) => console.error('[crypto] could not seal existing rows', err instanceof Error ? err.message : err));
+} else {
+  console.warn('[crypto] FIELD_ENCRYPTION_KEY is not set: phone numbers and notes are stored in plain text');
+}
 
 // The outbox is drained on a timer so a booking confirmation leaves the shop
 // without anyone pressing anything. Each run is small and idempotent.

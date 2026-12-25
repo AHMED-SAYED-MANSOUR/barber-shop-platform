@@ -76,6 +76,8 @@ model User {
   name          String
   email         String    @unique
   phone         String?
+  /// Blind index of the phone number: HMAC-SHA256, so an exact match can be found without the number.
+  phoneIndex    String?
   passwordHash  String
   role          Role      @default(CUSTOMER)
   loyaltyPoints Int       @default(0)
@@ -93,6 +95,7 @@ model User {
   auditLogs           AuditLog[]
 
   @@index([role])
+  @@index([phoneIndex])
   @@map("users")
 }
 

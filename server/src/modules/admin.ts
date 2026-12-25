@@ -10,6 +10,7 @@ import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { audit } from '../lib/audit.js';
 import { SHOP_TZ } from '../lib/time.js';
+import { blindIndex, looksLikePhone } from '../lib/field-crypto.js';
 import { getSettings } from './settings.js';
 
 export const adminRouter = Router();
@@ -443,7 +444,12 @@ adminRouter.get(
     const customers = await prisma.user.findMany({
       where: {
         role: 'CUSTOMER',
-        ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }] } : {}),
+        // A phone number is stored sealed, so it is matched through its blind index.
+        ...(q ? { OR: [
+          { name: { contains: q, mode: 'insensitive' } },
+          { email: { contains: q, mode: 'insensitive' } },
+          ...(looksLikePhone(q) && blindIndex(q) ? [{ phoneIndex: blindIndex(q)! }] : [{ phone: { contains: q } }]),
+        ] } : {}),
       },
       include: { bookings: { select: { priceTotal: true, status: true, startsAt: true } } },
       orderBy: { createdAt: 'desc' },
