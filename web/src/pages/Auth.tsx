@@ -56,6 +56,7 @@ export function Login() {
         <form onSubmit={submit} className="grid gap-4">
           <Input type="email" required placeholder={t('auth.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
           <Input type="password" required placeholder={t('auth.passwordPlaceholder')} value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
+          <Link to="/forgot" className="text-xs text-muted underline underline-offset-4 hover:text-brass">{t('auth.forgotLink')}</Link>
           {error && <p className="text-sm text-red-400">{error}</p>}
           <Button type="submit" disabled={busy}>{busy ? t('auth.signingIn') : t('auth.signIn')}</Button>
         </form>

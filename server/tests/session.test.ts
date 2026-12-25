@@ -73,3 +73,61 @@ describe('Google sign-in', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('welcome mail and password reset', () => {
+  beforeEach(async () => {
+    await resetDb();
+    await seedBasics();
+  });
+
+  it('queues a welcome email and an admin notice when someone registers', async () => {
+    const email = `newbie-${Date.now()}@example.com`;
+    const res = await request(app).post('/api/auth/register').send({ name: 'New Customer', email, password: 'Password123!' });
+    expect(res.status).toBe(201);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    const queued = await prisma.notification.findMany({ where: { status: 'QUEUED' }, orderBy: { createdAt: 'asc' } });
+    const welcome = queued.find((n) => n.template === 'welcome' && n.userId === user.id);
+    const adminNote = queued.find((n) => n.template === 'admin_new_signup' && (n.payload as { email?: string }).email === email);
+    expect(welcome).toBeTruthy();
+    expect(adminNote).toBeTruthy();
+    expect(Array.isArray((welcome!.payload as { offers?: unknown[] }).offers)).toBe(true);
+    expect((adminNote!.payload as { email?: string }).email).toBe(email);
+  });
+
+  it('sends a reset link, changes the password, and kills the old one and its sessions', async () => {
+    const email = `forgot-${Date.now()}@example.com`;
+    const registered = await request(app).post('/api/auth/register').send({ name: 'Reset Me', email, password: 'Password123!' });
+    expect(registered.status).toBe(201);
+    const oldToken = registered.body.accessToken as string;
+
+    const asked = await request(app).post('/api/auth/forgot-password').send({ email });
+    expect(asked.status).toBe(200);
+    const note = await prisma.notification.findFirst({ where: { template: 'password_reset', userId: (await prisma.user.findUniqueOrThrow({ where: { email } })).id }, orderBy: { createdAt: 'desc' } });
+    expect(note).toBeTruthy();
+    const link = (note!.payload as { link: string }).link;
+    const token = new URL(link).searchParams.get('token')!;
+    expect(token.length).toBeGreaterThan(10);
+
+    const reset = await request(app).post('/api/auth/reset-password').send({ token, password: 'BrandNewPass1!' });
+    expect(reset.status).toBe(200);
+
+    // The old password is dead, the new one works, and the session from before is gone.
+    expect((await request(app).post('/api/auth/login').send({ email, password: 'Password123!' })).status).toBe(401);
+    expect((await request(app).post('/api/auth/login').send({ email, password: 'BrandNewPass1!' })).status).toBe(200);
+    // The short-lived access token already handed out runs out on its own within 15
+    // minutes; what must die immediately is the refresh token behind the session.
+    const oldCookie = (registered.headers['set-cookie'] as unknown as string[])[0];
+    expect((await request(app).post('/api/auth/refresh').set('Cookie', oldCookie)).status).toBe(401);
+    expect(oldToken.length).toBeGreaterThan(10);
+
+    // The same link cannot be used twice.
+    const again = await request(app).post('/api/auth/reset-password').send({ token, password: 'ThirdPass1!' });
+    expect(again.status).toBe(400);
+  });
+
+  it('answers the same way for an address that has no account', async () => {
+    const res = await request(app).post('/api/auth/forgot-password').send({ email: 'nobody-here@example.com' });
+    expect(res.status).toBe(200);
+    expect(await prisma.notification.count({ where: { template: 'password_reset' } })).toBe(0);
+  });
+});

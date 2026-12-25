@@ -8,7 +8,7 @@ export const TZ = 'Africa/Cairo';
 
 export async function resetDb() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE audit_logs, loyalty_transactions, notifications, payments, bookings, offer_services, offers, gallery_items, schedule_exceptions, business_hours, services, refresh_tokens, users, shop_settings RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE password_reset_tokens, audit_logs, loyalty_transactions, notifications, payments, bookings, offer_services, offers, gallery_items, schedule_exceptions, business_hours, services, refresh_tokens, users, shop_settings RESTART IDENTITY CASCADE',
   );
 }
 

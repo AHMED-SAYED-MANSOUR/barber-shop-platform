@@ -72,19 +72,20 @@ enum LoyaltyReason {
 }
 
 model User {
-  id             String    @id @default(uuid()) @db.Uuid
-  name           String
-  email          String    @unique
-  phone          String?
-  passwordHash   String
-  role           Role      @default(CUSTOMER)
-  loyaltyPoints  Int       @default(0)
-  isActive       Boolean   @default(true)
-  lastLoginAt    DateTime? @db.Timestamptz(3)
-  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String
+  email         String    @unique
+  phone         String?
+  passwordHash  String
+  role          Role      @default(CUSTOMER)
+  loyaltyPoints Int       @default(0)
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
 
   bookings            Booking[]
+  passwordResets      PasswordResetToken[]
   refreshTokens       RefreshToken[]
   notifications       Notification[]
   loyaltyTransactions LoyaltyTransaction[]
@@ -175,25 +176,25 @@ model OfferService {
 }
 
 model Booking {
-  id             String        @id @default(uuid()) @db.Uuid
-  reference      String        @unique
-  userId         String        @db.Uuid
-  serviceId      String        @db.Uuid
-  offerId        String?       @db.Uuid
-  status         BookingStatus @default(PENDING)
-  startsAt       DateTime      @db.Timestamptz(3)
-  endsAt         DateTime      @db.Timestamptz(3)
-  priceOriginal  Decimal       @db.Decimal(10, 2)
-  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
-  priceTotal     Decimal       @db.Decimal(10, 2)
-  currency       String        @default("EGP")
-  customerName   String
-  customerPhone  String
-  notes          String?
-  cancelledAt    DateTime?     @db.Timestamptz(3)
+  id              String        @id @default(uuid()) @db.Uuid
+  reference       String        @unique
+  userId          String        @db.Uuid
+  serviceId       String        @db.Uuid
+  offerId         String?       @db.Uuid
+  status          BookingStatus @default(PENDING)
+  startsAt        DateTime      @db.Timestamptz(3)
+  endsAt          DateTime      @db.Timestamptz(3)
+  priceOriginal   Decimal       @db.Decimal(10, 2)
+  discountAmount  Decimal       @default(0) @db.Decimal(10, 2)
+  priceTotal      Decimal       @db.Decimal(10, 2)
+  currency        String        @default("EGP")
+  customerName    String
+  customerPhone   String
+  notes           String?
+  cancelledAt     DateTime?     @db.Timestamptz(3)
   cancelledReason String?
-  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   service       Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
@@ -209,11 +210,11 @@ model Booking {
 }
 
 model BusinessHour {
-  id               String @id @default(uuid()) @db.Uuid
-  dayOfWeek        Int    @unique // 0 = Sunday ... 6 = Saturday, shop timezone
+  id               String  @id @default(uuid()) @db.Uuid
+  dayOfWeek        Int     @unique // 0 = Sunday ... 6 = Saturday, shop timezone
   isClosed         Boolean @default(false)
-  openMinute       Int    @default(600)
-  closeMinute      Int    @default(1320)
+  openMinute       Int     @default(600)
+  closeMinute      Int     @default(1320)
   breakStartMinute Int?
   breakEndMinute   Int?
 
@@ -221,13 +222,13 @@ model BusinessHour {
 }
 
 model ScheduleException {
-  id         String    @id @default(uuid()) @db.Uuid
-  date       DateTime  @unique @db.Date // calendar date in shop timezone
-  isClosed   Boolean   @default(true)
-  openMinute Int?
+  id          String   @id @default(uuid()) @db.Uuid
+  date        DateTime @unique @db.Date // calendar date in shop timezone
+  isClosed    Boolean  @default(true)
+  openMinute  Int?
   closeMinute Int?
-  reason     String?
-  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  reason      String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
 
   @@map("schedule_exceptions")
 }
@@ -314,16 +315,16 @@ enum QueueStatus {
 
 /// A customer review of the shop. It only shows on the site once an admin approves it.
 model Review {
-  id           String       @id @default(uuid()) @db.Uuid
-  userId       String?      @db.Uuid
-  bookingId    String?      @db.Uuid
-  authorName   String
-  rating       Int
-  comment      String?
-  status       ReviewStatus @default(PENDING)
-  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
-  moderatedAt  DateTime?    @db.Timestamptz(3)
-  moderatedBy  String?      @db.Uuid
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String?      @db.Uuid
+  bookingId   String?      @db.Uuid
+  authorName  String
+  rating      Int
+  comment     String?
+  status      ReviewStatus @default(PENDING)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  moderatedAt DateTime?    @db.Timestamptz(3)
+  moderatedBy String?      @db.Uuid
 
   user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
@@ -408,4 +409,18 @@ model MediaAsset {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@map("media_assets")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }

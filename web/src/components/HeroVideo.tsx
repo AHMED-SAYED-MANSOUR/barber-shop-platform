@@ -14,6 +14,8 @@ export function HeroVideo() {
   const video = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   const [loaded, setLoaded] = useState(false);
+  const [inView, setInView] = useState(true);
+  const fadeRef = useRef<number | null>(null);
 
   useEffect(() => {
     const el = wrap.current;
@@ -37,13 +39,67 @@ export function HeroVideo() {
     });
   }, [loaded]);
 
+  // Browsers refuse to start a video with sound before the visitor has touched the
+  // page, so the first tap anywhere is what turns the music on.
+
+  useEffect(() => {
+    const unlock = () => {
+      setMuted(false);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    window.addEventListener('touchstart', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+  }, []);
+
+  // The sound follows the section: it fades out when the hero scrolls away and
+  // comes back when the visitor returns to it.
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) setInView(entry.isIntersecting && entry.intersectionRatio > 0.15);
+    }, { threshold: [0, 0.15, 0.5] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    if (fadeRef.current) window.clearInterval(fadeRef.current);
+    const target = muted || !inView ? 0 : 0.85;
+    el.muted = target === 0;
+    fadeRef.current = window.setInterval(() => {
+      const diff = target - el.volume;
+      if (Math.abs(diff) < 0.05) {
+        el.volume = target;
+        if (fadeRef.current) window.clearInterval(fadeRef.current);
+        fadeRef.current = null;
+        return;
+      }
+      el.volume = Math.min(1, Math.max(0, el.volume + diff * 0.25));
+    }, 60);
+    return () => { if (fadeRef.current) window.clearInterval(fadeRef.current); };
+  }, [muted, inView]);
+
   const toggle = () => {
     const el = video.current;
     if (!el) return;
     const next = !muted;
     el.muted = next;
+    if (!next) {
+      el.volume = 0;
+      el.play().catch(() => undefined);
+    }
     setMuted(next);
-    if (!next) el.play().catch(() => undefined);
   };
 
   return (

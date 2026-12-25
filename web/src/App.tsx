@@ -12,6 +12,7 @@ import { Play } from './pages/Play';
 import { Queue } from './pages/Queue';
 import { Reviews } from './pages/Reviews';
 import { Login, Register } from './pages/Auth';
+import { ForgotPassword, ResetPassword } from './pages/Password';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { Dashboard } from './pages/admin/Dashboard';
 import { AdminBookings } from './pages/admin/Bookings';
@@ -43,6 +44,8 @@ export default function App() {
           <Route path="/book" element={<Book />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot" element={<ForgotPassword />} />
+          <Route path="/reset" element={<ResetPassword />} />
           <Route path="/play" element={<Play />} />
           <Route path="/queue" element={<Queue />} />
           <Route path="/reviews" element={<Reviews />} />

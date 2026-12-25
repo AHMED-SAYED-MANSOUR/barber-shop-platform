@@ -81,6 +81,34 @@ authRouter.post(
     }
     void settings;
 
+    // Two real emails leave the building when someone signs up: a welcome with what
+    // is running right now, and a note to the shop that a new customer arrived.
+    const liveOffers = await prisma.offer.findMany({
+      where: { isActive: true, startsAt: { lte: new Date() }, endsAt: { gte: new Date() } },
+      orderBy: { endsAt: 'asc' },
+      take: 5,
+    });
+    await prisma.notification.createMany({
+      data: [
+        {
+          userId: user.id,
+          channel: 'EMAIL',
+          template: 'welcome',
+          payload: {
+            name: user.name,
+            link: `${config.APP_ORIGIN}/book`,
+            offers: liveOffers.map((o) => ({ title: o.titleEn, code: o.code, ends: o.endsAt.toISOString().slice(0, 10) })),
+          },
+        },
+        {
+          userId: null,
+          channel: 'EMAIL',
+          template: 'admin_new_signup',
+          payload: { name: user.name, email: user.email, phone: user.phone ?? undefined, when: new Date().toISOString() },
+        },
+      ],
+    });
+
     const session = await issueSession(user, newFamilyId(), req);
     await audit({ action: 'auth.register', entity: 'User', entityId: user.id, req });
     res
@@ -262,3 +290,54 @@ function decodeIdToken(idToken: string): { email?: string; email_verified?: bool
     return null;
   }
 }
+
+/* ------------------------------------------------------- forgotten passwords */
+
+authRouter.post(
+  '/forgot-password',
+  limiter,
+  validate(z.object({ email: z.string().trim().toLowerCase().email() })),
+  asyncHandler(async (req, res) => {
+    const { email } = req.body as { email: string };
+    const user = await prisma.user.findUnique({ where: { email } });
+    // Always the same answer, so this cannot be used to find out who has an account.
+    if (user && user.isActive) {
+      const token = newRefreshToken().token;
+      await prisma.passwordResetToken.create({
+        data: { userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 60 * 60_000) },
+      });
+      await prisma.notification.create({
+        data: {
+          userId: user.id,
+          channel: 'EMAIL',
+          template: 'password_reset',
+          payload: { name: user.name, link: `${config.APP_ORIGIN}/reset?token=${token}`, minutes: 60 },
+        },
+      });
+      await audit({ action: 'auth.password.forgot', entity: 'User', entityId: user.id, req });
+    }
+    res.json({ ok: true });
+  }),
+);
+
+authRouter.post(
+  '/reset-password',
+  limiter,
+  validate(z.object({ token: z.string().trim().min(10).max(200), password: z.string().min(8, 'Use at least 8 characters').max(128) })),
+  asyncHandler(async (req, res) => {
+    const { token, password } = req.body as { token: string; password: string };
+    const row = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
+    if (!row || row.usedAt || row.expiresAt.getTime() < Date.now()) {
+      throw badRequest('That reset link has expired or was already used. Ask for a new one.');
+    }
+    const passwordHash = await hashPassword(password);
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: row.userId }, data: { passwordHash } }),
+      prisma.passwordResetToken.update({ where: { id: row.id }, data: { usedAt: new Date() } }),
+      // The old password stops working everywhere: every session on every device ends.
+      prisma.refreshToken.updateMany({ where: { userId: row.userId, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ]);
+    await audit({ action: 'auth.password.reset', entity: 'User', entityId: row.userId, req });
+    res.json({ ok: true });
+  }),
+);

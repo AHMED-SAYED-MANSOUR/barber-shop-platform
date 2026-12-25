@@ -3,7 +3,20 @@ import { config } from '../config.js';
 import { mailerConfigured, sendMail } from '../lib/mail.js';
 import { shopDateOf } from '../lib/time.js';
 
-type Payload = { reference?: string; startsAt?: string; service?: string; total?: string; customerName?: string };
+type Payload = {
+  reference?: string;
+  startsAt?: string;
+  service?: string;
+  total?: string;
+  customerName?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  link?: string;
+  minutes?: number;
+  when?: string;
+  offers?: { title: string; code: string; ends: string }[];
+};
 
 const money = (v?: string) => (v ? `${Number(v).toFixed(2)} EGP` : '');
 
@@ -28,6 +41,68 @@ function buildMessage(template: string, payload: Payload, fallbackName: string) 
 <p>Reference <strong>${ref}</strong>. Price <strong>${money(payload.total)}</strong>. Pay at the shop, cash or card.</p>
 <p>Need to change it? Cancel or reschedule from your account up to 12 hours before.</p>
 <p style="color:#666">Fade &amp; Blade, 12 El Nasr St, Nasr City, Cairo</p></div>`;
+    return { subject, text, html };
+  }
+  if (template === 'welcome') {
+    const offers = payload.offers ?? [];
+    const offerLines = offers.length
+      ? offers.map((o) => `- ${o.title} (code ${o.code}, until ${o.ends})`)
+      : ['Nothing is running this week, but the chair is open.'];
+    const subject = 'Welcome to Fade & Blade';
+    const text = [
+      `Hello ${payload.name ?? fallbackName},`,
+      '',
+      'Your account is ready. Book a chair, keep your points, and cancel or move a visit from your account up to 12 hours before.',
+      '',
+      'Running right now:',
+      ...offerLines,
+      '',
+      'Book here: ' + (payload.link ?? ''),
+      '',
+      'Fade & Blade, 12 El Nasr St, Nasr City, Cairo',
+    ].join('\n');
+    const html = `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#1b1b1b">
+<p>Hello ${payload.name ?? fallbackName},</p>
+<p>Your account is ready. Book a chair, keep your points, and cancel or move a visit from your account up to 12 hours before.</p>
+<p><strong>Running right now</strong></p>
+<ul>${offers.map((o) => `<li>${o.title} &middot; code <strong>${o.code}</strong> &middot; until ${o.ends}</li>`).join('') || '<li>Nothing is running this week, but the chair is open.</li>'}</ul>
+<p><a href="${payload.link ?? '#'}">Book a chair</a></p>
+<p style="color:#666">Fade &amp; Blade, 12 El Nasr St, Nasr City, Cairo</p></div>`;
+    return { subject, text, html };
+  }
+  if (template === 'admin_new_signup') {
+    const subject = `New account: ${payload.name ?? 'someone'} (${payload.email ?? 'no email'})`;
+    const text = [
+      'A new customer just made an account.',
+      '',
+      `Name: ${payload.name ?? ''}`,
+      `Email: ${payload.email ?? ''}`,
+      `Phone: ${payload.phone ?? 'not given'}`,
+      `When: ${payload.when ?? new Date().toISOString()}`,
+    ].join('\n');
+    const html = `<div style="font-family:system-ui,sans-serif;line-height:1.6">
+<p>A new customer just made an account.</p>
+<p><strong>${payload.name ?? ''}</strong><br/>${payload.email ?? ''}<br/>${payload.phone ?? 'no phone given'}</p>
+<p style="color:#666">${payload.when ?? new Date().toISOString()}</p></div>`;
+    return { subject, text, html };
+  }
+  if (template === 'password_reset') {
+    const minutes = payload.minutes ?? 60;
+    const subject = 'Reset your Fade & Blade password';
+    const text = [
+      `Hello ${payload.name ?? fallbackName},`,
+      '',
+      `Use this link to set a new password. It works once and expires in ${minutes} minutes:`,
+      payload.link ?? '',
+      '',
+      'If you did not ask for this, ignore the email. Your current password keeps working until the link is used.',
+    ].join('\n');
+    const html = `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#1b1b1b">
+<p>Hello ${payload.name ?? fallbackName},</p>
+<p>Use the button below to set a new password. It works once and expires in ${minutes} minutes.</p>
+<p><a href="${payload.link ?? '#'}" style="display:inline-block;background:#c8a24a;color:#111;padding:12px 20px;border-radius:999px;text-decoration:none">Set a new password</a></p>
+<p>If you did not ask for this, ignore this email. Your current password keeps working until the link is used.</p>
+<p style="color:#666">Fade &amp; Blade</p></div>`;
     return { subject, text, html };
   }
   const subject = `Update for booking ${ref}`;

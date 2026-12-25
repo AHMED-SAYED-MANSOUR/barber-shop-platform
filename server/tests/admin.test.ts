@@ -52,7 +52,7 @@ describe('admin endpoints', () => {
     expect(res.body.totals.delivered).toBe(0);
     expect(Number(res.body.totals.revenue)).toBe(0);
     expect(res.body.byStatus).toEqual([{ status: 'CONFIRMED', count: 1 }]);
-    const queued = await prisma.notification.count({ where: { status: 'QUEUED' } });
+    const queued = await prisma.notification.count({ where: { status: 'QUEUED', template: 'booking_confirmed' } });
     expect(queued).toBe(1);
   });
 
@@ -116,7 +116,7 @@ describe('admin endpoints', () => {
     expect(res.status).toBe(200);
     expect(res.body.attempted).toBe(0);
     expect(String(res.body.reason ?? '')).toContain('RESEND_API_KEY');
-    const stillQueued = await prisma.notification.count({ where: { status: 'QUEUED' } });
+    const stillQueued = await prisma.notification.count({ where: { status: 'QUEUED', template: 'booking_confirmed' } });
     expect(stillQueued).toBe(1);
   });
 
