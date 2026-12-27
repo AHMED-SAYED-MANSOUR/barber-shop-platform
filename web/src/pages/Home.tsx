@@ -12,6 +12,7 @@ import { Badge, Card, SectionTitle } from '../components/ui';
 import { Lightbox, Sheet, type LightboxItem } from '../components/Overlay';
 import { HeroVideo } from '../components/HeroVideo';
 import { StoryScroll } from '../components/StoryScroll';
+import { ServiceStack } from '../components/ServiceStack';
 
 export function Home() {
   const services = useQuery({ queryKey: ['services'], queryFn: () => api.get<{ services: Service[] }>('/services') });
@@ -78,22 +79,11 @@ export function Home() {
 
       <section className="mx-auto max-w-6xl px-5 py-24">
         <SectionTitle kicker={t('home.menuKicker')} title={t('home.menuTitle')} lead={t('home.menuLead')} />
-        <Stagger className="grid gap-4 md:grid-cols-2">
-          {services.data?.services.slice(0, 6).map((s) => (
-            <Card key={s.id} className="flex items-start justify-between gap-4">
-              <button type="button" onClick={() => setActiveService(s)} className="clickable flex items-start justify-between gap-4" aria-label={pick(s.nameEn, s.nameAr)}>
-              <div>
-                <p className="font-display text-xl">{pick(s.nameEn, s.nameAr)}</p>
-                <p className="mt-1 text-sm text-muted">{pick(s.descriptionEn, s.descriptionAr)}</p>
-                <p className="mt-3 text-xs uppercase tracking-[0.18em] text-muted">{formatNumber(s.durationMinutes, lang)} {t('services.minutes')} · {s.category.toLowerCase()}</p>
-              </div>
-              <p className="whitespace-nowrap font-display text-xl text-brass">{formatMoney(s.price, 'EGP', lang)}</p>
-              </button>
-            </Card>
-          ))}
-          {services.isLoading && <Card>{t('home.loadingMenu')}</Card>}
-          {services.isError && <Card>{t('home.menuError')}</Card>}
-        </Stagger>
+        {services.data?.services.length ? (
+          <ServiceStack services={services.data.services.slice(0, 6)} onPick={setActiveService} />
+        ) : null}
+        {services.isLoading && <Card>{t('home.loadingMenu')}</Card>}
+        {services.isError && <Card>{t('home.menuError')}</Card>}
       </section>
 
       {offers.data?.offers.length ? (
