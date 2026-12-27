@@ -135,7 +135,7 @@ export function StoryScroll() {
         const time = within * close.duration;
         if (Math.abs(close.currentTime - time) > 0.05) close.currentTime = time;
       }
-      setOpacity(ramp(within / 0.12) * ramp((1 - within) / 0.12));
+      setOpacity(index === CLOSE_BEAT ? ramp(within / 0.12) * ramp((1 - within) / 0.12) : 0);
     };
     const onScroll = () => {
       if (frame) return;

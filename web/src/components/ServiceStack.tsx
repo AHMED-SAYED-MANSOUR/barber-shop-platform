@@ -6,40 +6,57 @@ import { useLang } from '../lib/i18n';
 
 /**
  * The menu, read as a stack of chairs. Each service rides up the screen and
- * settles into a fixed card; the next one then takes the position over and the
- * settled card steps back. Scroll decides the whole thing, no clicks.
+ * settles into a fixed card; the next one takes the position over and the
+ * settled card closes down to its header row, so the handoff always leaves a
+ * whole unit on screen instead of a card cut through the price.
  *
  * Reduced motion gets the same services as a plain list.
  */
 export function ServiceStack({ services, onPick }: { services: Service[]; onPick?: (s: Service) => void }) {
   const { t, lang, pick } = useLang();
-  const wrap = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const header = useRef<HTMLDivElement>(null);
   const [calm, setCalm] = useState(true);
-  const [settled, setSettled] = useState<number[]>([]);
+  const [covered, setCovered] = useState<number[]>([]);
+  const [strip, setStrip] = useState(0);
+  const [base, setBase] = useState(88);
 
   useEffect(() => {
-    const decide = () => setCalm(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const decide = () => {
+      setCalm(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      setBase(window.innerWidth >= 900 ? 88 : 68);
+    };
     decide();
     window.addEventListener('resize', decide);
     return () => window.removeEventListener('resize', decide);
   }, []);
+
+  // The strip that stays visible once a card is covered is its header row.
+  useEffect(() => {
+    const measure = () => {
+      const card = cards.current[0];
+      if (!header.current || !card) return setStrip(0);
+      const cardTop = card.getBoundingClientRect().top;
+      setStrip(Math.round(header.current.getBoundingClientRect().bottom - cardTop + 12));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [services.length]);
 
   useEffect(() => {
     if (calm) return;
     let frame = 0;
     const paint = () => {
       frame = 0;
-      const stickyTop = window.innerWidth >= 900 ? 88 : 68;
-      const tops = cards.current.map((el) => (el ? el.getBoundingClientRect().top : 0));
-      const next = tops.map((top, i) => {
-        const following = tops[i + 1];
-        if (following === undefined) return 0;
-        const card = cards.current[i];
-        const height = card ? card.offsetHeight : 1;
-        return Math.min(1, Math.max(0, (stickyTop + height - following) / height));
+      const rects = cards.current.map((el) => (el ? el.getBoundingClientRect() : null));
+      const next = rects.map((rect, i) => {
+        const following = rects[i + 1];
+        if (!rect || !following) return 0;
+        const room = Math.max(rect.height - strip, 1);
+        return Math.min(1, Math.max(0, (rect.top + rect.height - following.top) / room));
       });
-      setSettled(next);
+      setCovered(next);
     };
     const onScroll = () => {
       if (frame) return;
@@ -53,29 +70,32 @@ export function ServiceStack({ services, onPick }: { services: Service[]; onPick
       window.removeEventListener('resize', onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [calm, services.length]);
+  }, [calm, services.length, strip]);
 
   if (services.length === 0) return null;
 
   return (
-    <div ref={wrap} className="relative">
+    <div className="relative">
       {services.map((s, i) => {
-        const covered = settled[i] ?? 0;
+        const done = covered[i] ?? 0;
+        const height = cards.current[i]?.offsetHeight ?? 0;
+        // As soon as the next card starts taking the position, the outgoing card
+        // closes down to its header row in one quick move, so no row is ever half cut.
+        const collapse = Math.min(1, done * 20);
+        const visible = height > 0 ? 1 - collapse * Math.max(0, 1 - strip / height) : 1;
         return (
           <div
             key={s.id}
-            className="sticky top-[68px] md:top-[88px]"
-            style={{ zIndex: 10 + i, marginBottom: i === services.length - 1 ? 0 : '14px' }}
+            className="sticky"
+            style={{ top: base + Math.min(i, 2) * strip, zIndex: 10 + i, marginBottom: i === services.length - 1 ? 0 : '14px' }}
           >
             <div
               ref={(el) => { cards.current[i] = el; }}
-              style={{
-                transform: `translateY(${covered * -10}px) scale(${1 - covered * 0.045})`,
-              }}
+              style={calm ? undefined : { clipPath: `inset(0 0 ${Math.max(0, (1 - visible) * 100)}% 0)` }}
               className="overflow-hidden rounded-2xl border border-cream/10 bg-coal shadow-[0_50px_120px_-40px_rgba(0,0,0,0.95)]"
             >
               <div className="flex min-h-[52vh] flex-col justify-between gap-8 p-7 md:min-h-[54vh] md:p-12">
-                <div className="flex items-start justify-between gap-6">
+                <div ref={i === 0 ? header : undefined} className="flex items-start justify-between gap-6">
                   <span className="font-display text-sm text-brass/70">{String(i + 1).padStart(2, '0')} / {String(services.length).padStart(2, '0')}</span>
                   <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-muted">
                     <Clock size={13} />{formatNumber(s.durationMinutes, lang)} {t('services.minutes')} · {s.category.toLowerCase()}
