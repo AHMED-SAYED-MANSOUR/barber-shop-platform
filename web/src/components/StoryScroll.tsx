@@ -46,12 +46,17 @@ const BEATS: Beat[] = [
   },
 ];
 
-// Which film carries which beat, and which slice of it that beat owns.
-const SEGMENTS = [
-  { video: 0, from: 0, to: 0.5 },
-  { video: 1, from: 0, to: 1 },
-  { video: 0, from: 0.5, to: 1 },
+// The wide film carries the whole session; the close-up only appears over the
+// beard beat, framed as an inset. Swapping in a real shoot means replacing these
+// two files (one wide, one close) and nothing else.
+const WIDE = '/media/story-a.mp4';
+const CLOSE = '/media/story-b.mp4';
+const WIDE_SLICES = [
+  { from: 0, to: 0.42 },
+  { from: 0.42, to: 0.72 },
+  { from: 0.72, to: 1 },
 ];
+const CLOSE_BEAT = 1;
 
 const ramp = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -64,7 +69,7 @@ export function StoryScroll() {
   const [ready, setReady] = useState(false);
   const [beat, setBeat] = useState(0);
   const [local, setLocal] = useState(0);
-  const [opacity, setOpacity] = useState<[number, number]>([1, 0]);
+  const [opacity, setOpacity] = useState(0);
 
   useEffect(() => {
     const decide = () => {
@@ -119,14 +124,18 @@ export function StoryScroll() {
       setBeat(index);
       setLocal(within);
 
-      const seg = SEGMENTS[index];
-      const film = films[seg.video];
-      if (film && film.duration) {
-        const time = (seg.from + (seg.to - seg.from) * within) * film.duration;
-        if (Math.abs(film.currentTime - time) > 0.05) film.currentTime = time;
+      const slice = WIDE_SLICES[index];
+      const wide = films[0];
+      if (wide && wide.duration) {
+        const time = (slice.from + (slice.to - slice.from) * within) * wide.duration;
+        if (Math.abs(wide.currentTime - time) > 0.05) wide.currentTime = time;
       }
-      const enter = ramp(within / 0.14);
-      setOpacity(seg.video === 1 ? [1, enter] : [1, 1 - enter]);
+      const close = films[1];
+      if (index === CLOSE_BEAT && close && close.duration) {
+        const time = within * close.duration;
+        if (Math.abs(close.currentTime - time) > 0.05) close.currentTime = time;
+      }
+      setOpacity(ramp(within / 0.12) * ramp((1 - within) / 0.12));
     };
     const onScroll = () => {
       if (frame) return;
@@ -148,13 +157,13 @@ export function StoryScroll() {
   if (mode === 'still') {
     return (
       <section className="mx-auto max-w-6xl px-5 py-20">
-        <p className="text-[11px] uppercase tracking-[0.22em] text-brass">A session in the chair</p>
-        <h2 className="mt-3 font-display text-4xl leading-tight md:text-5xl">One customer, start to finish</h2>
+        <p className="text-[11px] uppercase tracking-[0.22em] text-brass">{pick('A session in the chair', 'جلسة على الكرسي')}</p>
+        <h2 className="mt-3 font-display text-4xl leading-tight md:text-5xl">{pick('One customer, start to finish', 'عميل واحد، من أول لمسة لآخرها')}</h2>
         <div className="mt-10 space-y-6">
           {BEATS.map((b, i) => (
             <article key={b.key} className="card-flush overflow-hidden">
               <img
-                src={SEGMENTS[i].video === 1 ? '/media/story-b.jpg' : '/media/story-a.jpg'}
+                src={i === CLOSE_BEAT ? '/media/story-b.jpg' : '/media/story-a.jpg'}
                 alt=""
                 loading="lazy"
                 className="h-56 w-full object-cover opacity-90"
@@ -177,29 +186,36 @@ export function StoryScroll() {
         <video
           ref={a}
           className="absolute inset-0 h-full w-full object-cover"
-          style={{ opacity: opacity[0] }}
           poster="/media/story-a.jpg"
           muted
           playsInline
           preload="metadata"
           aria-hidden="true"
           tabIndex={-1}
-          src={ready ? '/media/story-a.mp4' : undefined}
-        />
-        <video
-          ref={b}
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{ opacity: opacity[1] }}
-          poster="/media/story-b.jpg"
-          muted
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-          tabIndex={-1}
-          src={ready ? '/media/story-b.mp4' : undefined}
+          src={ready ? WIDE : undefined}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/75 to-ink/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/40" />
+
+        {/* The close-up angle, framed rather than full-bleed: it was shot tight, so
+            it reads as a deliberate second camera instead of a soft background. */}
+        <div
+          className="pointer-events-none absolute bottom-24 end-6 w-[34%] max-w-md overflow-hidden rounded-lg border border-cream/15 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]"
+          style={{ opacity: opacity, transform: `translateY(${(1 - opacity) * 18}px) scale(${0.96 + opacity * 0.04})` }}
+          aria-hidden="true"
+        >
+          <video
+            ref={b}
+            className="aspect-video h-full w-full object-cover"
+            poster="/media/story-b.jpg"
+            muted
+            playsInline
+            preload="metadata"
+            tabIndex={-1}
+            src={ready ? CLOSE : undefined}
+          />
+          <span className="absolute bottom-2 start-3 text-[9px] uppercase tracking-[0.2em] text-cream/60">Second camera</span>
+        </div>
 
         <div className="relative mx-auto flex h-full max-w-6xl items-center px-5">
           <div className="max-w-lg" style={{ opacity: textOpacity, transform: `translateY(${(1 - textOpacity) * 14}px)` }}>
