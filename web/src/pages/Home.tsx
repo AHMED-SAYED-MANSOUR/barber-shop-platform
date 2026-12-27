@@ -11,6 +11,7 @@ import { Counter, Magnetic, MaskIn, Parallax, Reveal, Stagger, useDragScroll } f
 import { Badge, Card, SectionTitle } from '../components/ui';
 import { Lightbox, Sheet, type LightboxItem } from '../components/Overlay';
 import { HeroVideo } from '../components/HeroVideo';
+import { StoryScroll } from '../components/StoryScroll';
 
 export function Home() {
   const services = useQuery({ queryKey: ['services'], queryFn: () => api.get<{ services: Service[] }>('/services') });
@@ -62,6 +63,8 @@ export function Home() {
           <p className="mt-6 text-[10px] uppercase tracking-[0.18em] text-muted/60">{t('hero.credit')}</p>
         </div>
       </section>
+
+      <StoryScroll />
 
       {marquee.length > 0 && (
         <div className="overflow-hidden border-y border-cream/10 bg-coal/40 py-4">
