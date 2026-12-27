@@ -42,7 +42,11 @@ export function Account() {
   const past = bookings.data?.bookings.filter((b) => !upcoming.includes(b)) ?? [];
   const upcomingCount = bookings.data ? upcoming.length : user.upcomingBookings;
   const pointsCount = loyalty.data?.points ?? user.loyaltyPoints;
-  const pastCount = bookings.data ? past.length : null;
+  // Past visits means completed visits, the same count the loyalty card shows, so the two
+  // numbers on this screen can never tell different stories. The history list below still
+  // shows every past booking, cancelled ones included.
+  const completedCount = bookings.data ? bookings.data.bookings.filter((b) => b.status === 'COMPLETED').length : null;
+  const pastCount = loyalty.data?.visits ?? completedCount;
 
   return (
     <section className="mx-auto max-w-3xl px-5 pb-24 pt-32">
