@@ -7,20 +7,32 @@ import { digits, formatDate, formatMoney, formatTime } from '../lib/utils';
 import { Button, Card, SectionTitle } from '../components/ui';
 
 export function Account() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, reload } = useAuth();
   const qc = useQueryClient();
   const { t, lang, pick, locale, errorText } = useLang();
-  const bookings = useQuery({ queryKey: ['bookings'], queryFn: () => api.get<{ bookings: Booking[] }>('/bookings/mine'), enabled: Boolean(user) });
+  // Always refetch on arrival: a visit marked complete in the shop moves the history,
+  // the past-visit count and the points, and those happen outside this session.
+  const bookings = useQuery({ queryKey: ['bookings'], queryFn: () => api.get<{ bookings: Booking[] }>('/bookings/mine'), enabled: Boolean(user), staleTime: 0, refetchOnMount: 'always' });
 
   const loyalty = useQuery({
     queryKey: ['loyalty'],
     queryFn: () => api.get<{ points: number; valueEgp: string; pointValue: string; earned: number; spent: number; visits: number; history: { id: string; points: number; reason: string; note: string | null; createdAt: string }[] }>('/loyalty'),
     enabled: Boolean(user),
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
+  // The summary strip reads from these queries, never from the cached /auth/me snapshot,
+  // so a cancel drops the upcoming count in the same render as the list.
   const cancel = useMutation({
     mutationFn: (id: string) => api.post(`/bookings/${id}/cancel`, {}),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['bookings'] }),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['bookings'] }),
+        qc.invalidateQueries({ queryKey: ['loyalty'] }),
+      ]);
+      void reload();
+    },
   });
 
   if (loading) return <section className="mx-auto max-w-3xl px-5 pt-32"><Card>{t('account.loading')}</Card></section>;
@@ -28,6 +40,9 @@ export function Account() {
 
   const upcoming = bookings.data?.bookings.filter((b) => ['PENDING', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date()) ?? [];
   const past = bookings.data?.bookings.filter((b) => !upcoming.includes(b)) ?? [];
+  const upcomingCount = bookings.data ? upcoming.length : user.upcomingBookings;
+  const pointsCount = loyalty.data?.points ?? user.loyaltyPoints;
+  const pastCount = bookings.data ? past.length : null;
 
   return (
     <section className="mx-auto max-w-3xl px-5 pb-24 pt-32">
@@ -36,9 +51,9 @@ export function Account() {
         <Button variant="ghost" onClick={() => logout()}>{t('account.signOut')}</Button>
       </div>
       <Card className="mb-8 grid grid-cols-3 gap-4 text-center">
-        <div><p className="font-display text-2xl">{digits(user.upcomingBookings, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.upcomingStat')}</p></div>
-        <div><p className="font-display text-2xl text-brass">{digits(user.loyaltyPoints, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pointsStat')}</p></div>
-        <div><p className="font-display text-2xl">{digits(past.length, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pastStat')}</p></div>
+        <div><p className="font-display text-2xl">{digits(upcomingCount, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.upcomingStat')}</p></div>
+        <div><p className="font-display text-2xl text-brass">{digits(pointsCount, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pointsStat')}</p></div>
+        <div><p className="font-display text-2xl">{digits(pastCount ?? past.length, lang)}</p><p className="text-xs uppercase tracking-[0.18em] text-muted">{t('account.pastStat')}</p></div>
       </Card>
 
       <Card className="mb-8">

@@ -45,6 +45,9 @@ export function AdminBookings() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-bookings'] });
       qc.invalidateQueries({ queryKey: ['admin-overview'] });
+      // Completing a visit awards points and a visit count to that customer.
+      qc.invalidateQueries({ queryKey: ['admin-customers'] });
+      qc.invalidateQueries({ queryKey: ['admin-calendar'] });
     },
   });
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api, type Booking, type Service, type Slot } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -36,7 +36,8 @@ function clearDraft() {
 export function Book() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const qc = useQueryClient();
+  const { user, reload } = useAuth();
   const { t, lang, pick, locale, errorText } = useLang();
 
   const steps = [t('book.step.service'), t('book.step.time'), t('book.step.confirm')];
@@ -127,7 +128,19 @@ export function Book() {
         notes: notes.trim() || undefined,
         redeemPoints: redeemPoints > 0 ? redeemPoints : undefined,
       }),
-    onSuccess: (res) => { setCreated(res.booking); setStep(2); clearDraft(); },
+    onSuccess: async (res) => {
+      setCreated(res.booking);
+      setStep(2);
+      clearDraft();
+      // Keep the account summary honest: the slot count, the history and any points
+      // spent on this booking all move the moment it is held.
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['bookings'] }),
+        qc.invalidateQueries({ queryKey: ['loyalty'] }),
+        qc.invalidateQueries({ queryKey: ['availability'] }),
+      ]);
+      void reload();
+    },
   });
 
   const dates = Array.from({ length: 10 }, (_, i) => new Date(Date.now() + (i + 1) * 864e5));
