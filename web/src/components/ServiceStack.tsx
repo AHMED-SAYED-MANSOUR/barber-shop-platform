@@ -94,7 +94,7 @@ export function ServiceStack({ services, onPick }: { services: Service[]; onPick
                   <button
                     type="button"
                     onClick={() => onPick?.(s)}
-                    className="clickable flex w-auto shrink-0 items-center gap-2 rounded-full border border-cream/20 px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] text-cream/80 transition hover:border-brass/70 hover:text-brass"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full border border-cream/20 px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] text-cream/80 transition hover:border-brass/70 hover:text-brass"
                     aria-label={pick(s.nameEn, s.nameAr)}
                   >
                     {pick('Details', 'التفاصيل')} <ArrowUpRight size={14} className="rtl-flip" />
